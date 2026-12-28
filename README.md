@@ -2,6 +2,8 @@
 
 Con mèo chạy theo chuột trên Windows 10/11. Một file exe nhỏ, không cần cài thêm gì.
 
+Làm để dùng cá nhân, lấy ý tưởng từ [catcursor.space](https://www.catcursor.space/). Code và hình mèo ở đây là tự làm, không liên quan tới dự án gốc.
+
 ## Build và chạy
 
 ```powershell
