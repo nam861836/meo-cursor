@@ -4,6 +4,12 @@
 
 A cat that follows your mouse on Windows 10/11. One small exe, nothing else to install.
 
+![The cat follows the mouse, taps on click, rolls on scroll, hangs on drag and gets dizzy when shaken](docs/demo.gif)
+
+Three styles: 2D, 3D and chibi.
+
+![The three styles side by side, licking a paw, looking around and yawning](docs/styles.gif)
+
 Made for personal use, inspired by [catcursor.space](https://www.catcursor.space/). The code and the cat art here are original, and this project is not affiliated with catcursor.space.
 
 ## Build and run
@@ -32,6 +38,7 @@ If the app gets killed and the pointer is still a paw print, open the app again 
 
 - `MeoCursor.exe --sheet out.png [2d|3d|chibi]`: export an image of every pose.
 - `MeoCursor.exe --icon src\app.ico`: redraw the app icon (rebuild to apply it).
+- `MeoCursor.exe --gif docs`: render the animations in this README again.
 - `MeoCursor.exe --games out.txt`: list the games it found.
 - `MeoCursor.exe --bench <folder> [2d|3d|chibi]`: measure fps, CPU and RAM with a virtual pointer (about 20 seconds).
 
@@ -69,5 +76,6 @@ Nếu app bị kill đột ngột và con trỏ vẫn là dấu chân: mở lạ
 
 - `MeoCursor.exe --sheet out.png [2d|3d|chibi]`: xuất ảnh mọi tư thế.
 - `MeoCursor.exe --icon src\app.ico`: vẽ lại icon của app (build lại để áp dụng).
+- `MeoCursor.exe --gif docs`: xuất lại các ảnh động trong README này.
 - `MeoCursor.exe --games out.txt`: liệt kê game tìm được.
 - `MeoCursor.exe --bench <thư mục> [2d|3d|chibi]`: đo fps, CPU, RAM bằng con trỏ ảo (khoảng 20 giây).

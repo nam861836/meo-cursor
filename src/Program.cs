@@ -13,6 +13,7 @@ namespace MeoCursor
         {
             if (args.Length > 0 && args[0] == "--restore") { SystemCursors.Restore(true); return 0; }
             if (args.Length > 1 && args[0] == "--sheet") { Sheet.Save(args[1], args.Length > 2 ? args[2] : "2d"); return 0; }
+            if (args.Length > 1 && args[0] == "--gif") { Demo.Save(args[1]); return 0; }
 
             if (args.Length > 1 && args[0] == "--bench") { Bench.Run(args[1], args.Length > 2 ? args[2] : "2d"); return 0; }
 
