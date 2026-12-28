@@ -1,5 +1,7 @@
 # Meo Cursor
 
+[English](#english)
+
 Con mèo chạy theo chuột trên Windows 10/11. Một file exe nhỏ, không cần cài thêm gì.
 
 Làm để dùng cá nhân, lấy ý tưởng từ [catcursor.space](https://www.catcursor.space/). Code và hình mèo ở đây là tự làm, không liên quan tới dự án gốc.
@@ -32,3 +34,40 @@ Nếu app bị kill đột ngột và con trỏ vẫn là dấu chân: mở lạ
 - `MeoCursor.exe --icon src\app.ico`: vẽ lại icon của app (build lại để áp dụng).
 - `MeoCursor.exe --games out.txt`: liệt kê game tìm được.
 - `MeoCursor.exe --bench <thư mục> [2d|3d|chibi]`: đo fps, CPU, RAM bằng con trỏ ảo (khoảng 20 giây).
+
+---
+
+# English
+
+A cat that follows your mouse on Windows 10/11. One small exe, nothing else to install.
+
+Made for personal use, inspired by [catcursor.space](https://www.catcursor.space/). The code and the cat art here are original, and this project is not affiliated with catcursor.space.
+
+## Build and run
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+.\bin\MeoCursor.exe
+```
+
+Turn it on or off with `Ctrl+Alt+K`. All options are in the cat icon next to the clock (right-click).
+
+If the app gets killed and the pointer is still a paw print, open the app again and exit it, or run `MeoCursor.exe --restore`.
+
+## How it works
+
+- `SystemCursors.cs`: swaps the real Windows pointers (arrow, hand, busy) for a paw print or a dot. The hardware still draws them, so the click point has no lag.
+- `Overlay.cs`: a transparent, click-through window drawn in step with VSync (`DwmFlush`), dropping to 60-72 fps when the cat sits still or sleeps. It reads the mouse through Raw Input, with no hooks.
+- `Cat.cs`: the simulation. Each state is a target pose and the current pose eases toward it, so every change of state is smooth.
+- `Cat3D.cs`: the 3D version, rendered on the CPU from round shapes that blend into each other (no GPU, which keeps RAM use low). It shares its motion with the 2D version.
+- `GameFinder.cs`: finds installed games (Riot, Steam, Epic, Ubisoft, GOG, EA, HoYoPlay, and any Unity/Unreal game) from the registry and files on disk.
+- `GameWatch.cs`, `GamePopup.cs`: when a game opens, the app exits by itself and shows a short notice. It only looks at the names of running programs and never opens a handle to the game.
+- `TouchPad.cs`: reads two-finger scrolling from the touchpad, which does not go through the mouse wheel path.
+- `CatArt.cs`: draws the cat as vectors. To add a new cat, add one line to `Skin.All`.
+
+## Dev tools
+
+- `MeoCursor.exe --sheet out.png [2d|3d|chibi]`: export an image of every pose.
+- `MeoCursor.exe --icon src\app.ico`: redraw the app icon (rebuild to apply it).
+- `MeoCursor.exe --games out.txt`: list the games it found.
+- `MeoCursor.exe --bench <folder> [2d|3d|chibi]`: measure fps, CPU and RAM with a virtual pointer (about 20 seconds).
