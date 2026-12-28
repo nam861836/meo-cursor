@@ -51,11 +51,11 @@ namespace MeoCursor
         bool wasPan;
 
         // --- idle tricks ---
-        static readonly float[] ActTime = { 0, 3.6f, 2.3f, 2.4f, 3.8f, 1.9f, 3, 4, 5.2f };
+        static readonly float[] ActTime = { 0, 3.6f, 2.3f, 2.4f, 3.8f, 3.4f, 3, 4, 5.2f };
         readonly Act[] bag = { Act.Lick, Act.Scratch, Act.Stretch, Act.Look, Act.Tail, Act.Knead };
         int drawn = 6;
         Act act, bedtime;
-        float actT, nextAct = 9, headYaw, lids, dip;
+        float actT, pace = 1, nextAct = 9, headYaw, lids, dip;
         const float Bedtime = 6; // seconds before sleep that are kept for the yawn or the nodding off
         /// How wide the mouth is open; only ever while yawning.
         public float Mouth;
@@ -66,20 +66,47 @@ namespace MeoCursor
         public float Stare;
         public float HeadYaw { get { return headYaw; } }
         public static float Length(Act a) { return ActTime[(int)a]; }
-        public void Play(Act a) { act = a; actT = 0; }
+        public void Play(Act a, float speed = 1) { act = a; actT = 0; pace = speed; }
+        /// A trick is never played at quite the same speed: from lazy to brisk, slower and faster equally likely.
+        float Pace(float slowest, float fastest) { return slowest * (float)Math.Pow(fastest / slowest, rnd.NextDouble()); }
+        float bedPace;
+
+        // --- chasing the tail: three laps round the pointer ---
+        /// How far round the pointer the cat is (degrees; 0 = its usual place, 90 = in front of it) and how much it is on that track at all.
+        float orbit;
+        public float OrbitW;
+        /// +1 at the front of the track, -1 at the back: the head turns that way, so the face can be seen on both sides.
+        public float Front { get { return Sin(orbit * Math.PI / 180); } }
+        /// Extra turn of the body, so that it always points along the track.
+        public float Heading { get { return Spin + Facing * (60 * OrbitW - orbit); } }
+        /// The same for the flat cat: 1 = facing its usual way, -1 = the other way.
+        public float Across { get { return (float)Math.Cos(Spin * Math.PI / 180) * (1 - OrbitW) + Sin(orbit * Math.PI / 180) * OrbitW; } }
+        void Orbit(float dt)
+        {
+            bool on = act == Act.Tail;
+            if (on)
+            {
+                // speeds up, runs evenly, and slows down exactly at its usual place
+                const float ramp = .5f;
+                float t = Clamp(actT, 0, Length(Act.Tail)), left = Length(Act.Tail) - t, v = 1 / (Length(Act.Tail) - ramp);
+                orbit = 1080 * (t < ramp ? t * t / (2 * ramp) * v : left < ramp ? 1 - left * left / (2 * ramp) * v : (t - ramp / 2) * v) % 360;
+            }
+            else { orbit += ((orbit > 180 ? 360 : 0) - orbit) * Ease(11, dt); if (orbit > 359.9f) orbit = 0; } // interrupted: the short way back
+            OrbitW += ((on ? 1 : 0) - OrbitW) * Ease(on ? 7 * pace : 10, dt);
+        }
 
         void Tricks(float dt, bool free)
         {
             if (!free) { act = Act.None; nextAct = idle + NextGap(); }
             else if (act != Act.None)
             {
-                actT += dt;
+                actT += dt * pace;
                 if (actT > Length(act) && act < Act.Yawn) act = Act.None; // yawning and nodding off end in sleep, eyes shut
             }
             else if (SleepAfter > 2 * Bedtime && idle > SleepAfter - Bedtime)
             {
-                if (bedtime == Act.None) bedtime = rnd.Next(2) == 0 ? Act.Yawn : Act.Drowse;
-                if (idle >= SleepAfter - Length(bedtime)) { Play(bedtime); bedtime = Act.None; }
+                if (bedtime == Act.None) { bedtime = rnd.Next(2) == 0 ? Act.Yawn : Act.Drowse; bedPace = Pace(.88f, 1.3f); } // slower than this would not fit in Bedtime
+                if (idle >= SleepAfter - Length(bedtime) / bedPace) { Play(bedtime, bedPace); bedtime = Act.None; }
             }
             else if (idle > nextAct)
             {
@@ -89,7 +116,8 @@ namespace MeoCursor
                     drawn = 0;
                     for (int i = bag.Length - 1; i > 0; i--) { int j = rnd.Next(i + 1); Act t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
                 }
-                if (idle + Length(bag[drawn]) < SleepAfter - Bedtime) Play(bag[drawn++]);
+                float speed = Pace(.7f, 1.4f);
+                if (idle + Length(bag[drawn]) / speed < SleepAfter - Bedtime) Play(bag[drawn++], speed);
                 nextAct = idle + NextGap(); // from start to start
             }
 
@@ -106,14 +134,14 @@ namespace MeoCursor
             if (act == Act.Yawn)
             {
                 mouth = Smooth(.4f, 1.1f, actT) * (1 - Smooth(1.9f, 2.5f, actT));
-                lid = Math.Max(Smooth(.2f, .8f, actT) * (1 - .55f * Smooth(2.3f, 2.8f, actT)), Smooth(3, 3.8f, actT));
+                lid = Math.Max(Smooth(.2f, .8f, actT) * (1 - Smooth(2.3f, 2.6f, actT)), Smooth(3.1f, 3.5f, actT));
                 nodOff = Smooth(3, 4, actT) * .5f;
             }
             else if (act == Act.Drowse)
             {
-                // eyes sink, the head drops, a small start, then it really goes
+                // a long blink, the head drops, a small start, then it really goes; the eyes never stay half open, which looks sullen
                 float start = Smooth(2.4f, 2.65f, actT);
-                lid = Math.Max(Math.Max(.6f * Smooth(0, 1, actT), Smooth(1.3f, 2.2f, actT) * (1 - .65f * start)), Smooth(3.3f, 4.6f, actT));
+                lid = Math.Max(Math.Max(Smooth(.1f, .4f, actT) * (1 - Smooth(.75f, 1.05f, actT)), Smooth(1.4f, 1.8f, actT) * (1 - start)), Smooth(3.4f, 3.9f, actT));
                 nodOff = Smooth(1.3f, 2.3f, actT) * (1 - start) + Smooth(3.4f, 5, actT);
             }
             else if (act == Act.Look) lid = Smooth(2.1f, 2.35f, actT) * (1 - Smooth(2.5f, 2.8f, actT)); // a slow blink at you
@@ -270,6 +298,8 @@ namespace MeoCursor
             }
             float left = (1 - drop) * (1 - drop);
             X = px + dropX * left; Y = py + dropY * left - 4 * hop * drop * (1 - drop) * Scale;
+            X += Facing * (30 - (30 + 16 * OrbitW) * (float)Math.Cos(orbit * Math.PI / 180)) * Scale;
+            Y += 19 * OrbitW * Sin(orbit * Math.PI / 180) * Scale;
             X += (cx - X) * grab;
             Y += (cy + 68 * Scale - Y) * grab;
             // underdamped on purpose: down, a little up, still
@@ -278,14 +308,15 @@ namespace MeoCursor
             float ux = vx / Scale, uy = vy / Scale, speed = (float)Math.Sqrt(ux * ux + uy * uy);
             bool still = holding || Dropping || dizzy > 0 || rolling;
             Tricks(dt, !still && !active && !Swatting && speed < 12 && idle < SleepAfter && BusyW < .1f && (Cue == Cue.None || Cue == Cue.Link || Cue == Cue.Text));
+            Orbit(dt);
             bool chase = (Cue == Cue.Wait || act == Act.Tail) && !still && !Swatting && speed < 60;
             MoveW += ((still ? 0 : chase ? 1 : Smooth(12, 70, speed)) - MoveW) * Ease(16, dt);
-            runW += (Smooth(420, 900, speed) - runW) * Ease(10, dt);
-            phase += dt * Math.Min((chase ? 95 : speed) / (26 + 60 * runW), 4.5f);
+            runW += (Math.Max(Smooth(420, 900, speed), .85f * OrbitW) - runW) * Ease(10, dt);
+            phase += dt * Math.Min((act == Act.Tail ? 230 * pace : chase ? 95 : speed) / (26 + 60 * runW), 4.5f);
             phase -= (float)Math.Floor(phase);
 
             // chase the tail while Windows is busy, and always end a lap facing the right way
-            spinV += ((chase ? 430 : 0) - spinV) * Ease(6, dt);
+            spinV += ((chase && act != Act.Tail ? 430 : 0) - spinV) * Ease(6, dt);
             Spin += spinV * dt;
             if (Spin >= 360) Spin -= 360;
             if (!chase) { Spin += ((Spin > 120 ? 360 : 0) - Spin) * Ease(9, dt); }
@@ -305,7 +336,7 @@ namespace MeoCursor
                 : act == Act.Stretch ? Stretch : act == Act.Lick || act == Act.Scratch || act == Act.Look || act == Act.Yawn || act == Act.Drowse ? Sit
                 : Cue == Cue.Text || act == Act.Knead ? Low : Cue == Cue.Wide ? Stretch : Cue == Cue.Tall ? Tall : Sit;
             for (int i = 0; i < P.Count; i++) want[i] = a == Walk ? Walk[i] + (Run[i] - Walk[i]) * runW : a[i];
-            float ease = Ease(Mood == Mood.Sleep ? 4 : Mood == Mood.Swat || Mood == Mood.Roll ? 26 : act == Act.Stretch ? 6 : 15, dt);
+            float ease = Ease(Mood == Mood.Sleep ? 4 : Mood == Mood.Swat || Mood == Mood.Roll ? 26 : act == Act.Stretch ? 6 * pace : 15, dt);
             for (int i = 0; i < P.Count; i++) Pose[i] += (want[i] - Pose[i]) * ease;
             SleepW += ((Mood == Mood.Sleep ? 1 : 0) - SleepW) * Ease(3, dt);
 
@@ -347,8 +378,8 @@ namespace MeoCursor
             PointerX = (cx - X) / Scale; PointerY = (cy - Y) / Scale;
             float lx = (cx - X) / Scale * dir, ly = (cy - Y) / Scale;
             float gx = lx - Pose[P.HdX], gy = ly - Pose[P.HdY], gl = (float)Math.Sqrt(gx * gx + gy * gy) + 12;
-            LookX += (gx / gl - LookX) * Ease(14, dt);
-            LookY += (gy / gl - LookY) * Ease(14, dt);
+            LookX += (gx / gl * (1 - OrbitW) - LookX) * Ease(14, dt);
+            LookY += (gy / gl * (1 - OrbitW) - LookY) * Ease(14, dt);
 
             blink -= dt;
             if (blink < -.15f) blink = 2 + 4 * (float)rnd.NextDouble();
@@ -423,6 +454,9 @@ namespace MeoCursor
             if (hover > .01f) { Out[P.HdY] -= hover; Out[P.TailA] += Sin(Time * 6) * 9 * hover; }
             Out[P.TailA] += TailLag * .6f + Sin(Time * 2.1) * 7 * (1 - SleepW);
             Out[P.TailC] += Sin(Time * 2.1 - 1.1) * 3.5f * (1 - SleepW);
+            // running after it, the tail just trails behind
+            Out[P.TailA] += (151 + Sin(Time * 9) * 5 - Out[P.TailA]) * OrbitW;
+            Out[P.TailC] += (4.5f - Sin(Time * 9 - .9) * 2.5f - Out[P.TailC]) * OrbitW;
             Out[P.Rot] += roll + swing * dir + Tilt;
         }
 

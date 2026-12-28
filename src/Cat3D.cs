@@ -83,11 +83,12 @@ namespace MeoCursor
             // Turning is a real rotation past the viewer, from three-quarter right to three-quarter left.
             // The three-quarter part follows cos(Rot), which keeps the face on the viewer's side when the cat is upside down.
             float upright = (float)Math.Cos(p[P.Rot] * Math.PI / 180);
-            view = M.Camera(14) * M.Yaw(90 - 90 * face + 30 * face * upright + 28 * face * cat.TapW + cat.Spin); // and it faces the viewer to tap, so left and right read clearly
+            view = M.Camera(14) * M.Yaw(90 - 90 * face + 30 * face * upright + 28 * face * cat.TapW + cat.Heading); // and it faces the viewer to tap, so left and right read clearly
             body = view * M.Nod(p[P.Rot]);
             pivot = view.Mul(p[P.PivX] * Side, p[P.PivY], 0);
             float px = p[P.PivX] * Side, py = p[P.PivY];
             float stare = cat.Stare, turn = headTurn - cat.LookX * 14 - 26 * cat.TapW + cat.HeadYaw, nod = p[P.HdA] + cat.LookY * 10;
+            turn += (32 * cat.Front - turn) * cat.OrbitW;
             turn += (60 - turn) * stare; nod += (-14 - nod) * stare; // undo the three-quarter view and the camera looking down
             head = body * M.Yaw(face * turn + (float)Math.Sin(cat.Time * 15) * 24 * cat.HeadShake) * M.Roll(cat.TapSide * 11 + cat.HeadTilt * face) * M.Nod(nod);
 
@@ -139,9 +140,10 @@ namespace MeoCursor
 
             // tail: same curve as in 2D, brought round to the viewer's side when asleep
             double a = p[P.TailA] * Math.PI / 180, x = p[P.HipX] - p[P.HipR] * .7, y = p[P.HipY] + p[P.HipR] * .3;
+            float bend = -tailStep * tailStep / 90; // on the round track the tail follows the curve
             for (int i = 0; i < tail.Length; i++)
             {
-                tail[i] = At((float)x, (float)y, cat.SleepW * face * Math.Min(1, i / 2.5f) * 11, px, py);
+                tail[i] = At((float)x, (float)y, cat.SleepW * face * Math.Min(1, i / 2.5f) * 11 + cat.OrbitW * face * bend * i * i, px, py);
                 x += Math.Cos(a) * tailStep; y += Math.Sin(a) * tailStep; a += p[P.TailC] * Math.PI / 180;
             }
             for (int i = 0; i < 8; i++)
@@ -395,20 +397,21 @@ namespace MeoCursor
                     glow = disc;
                 }
             }
-            else if (open < .2f)
-            {
-                float d = Math.Abs(y - 1.4f + s * s * .57f / eyeRx), t = Math.Abs(s) < eyeRx * .88f ? Sat((.75f - d) / soft + .5f) : 0;
-                Mix(ref c, lid, t); glow = t;
-            }
             else if (Math.Abs(s) < eyeRx + 1.4f)
             {
-                float ry = eyeRy * Math.Min(1, open), sg = s * sign; // sg: signed so gaze and highlight shift both eyes the same way
-                float rim = Oval(s, y, eyeRx + .8f, ry + .8f, soft), iris = Oval(s, y, eyeRx, ry, soft);
+                // Closing, the eye keeps its round top and a cheek rises over it, down to a happy arc. Squashing it flat looks human.
+                float o = Math.Min(1, open), ry = eyeRy * (.8f + .2f * o), sg = s * sign; // sg: signed so gaze and highlight shift both eyes the same way
+                y -= 2.2f * (1 - o);
+                float cheek = o > .98f ? 1 : Sat((ry - 1.8f - (2 * ry + 1) * o - s * s * 1.1f / eyeRx + y) / -soft + .5f), bend = -y - ry + 1 + s * s * .62f / eyeRx;
+                float shut = Math.Abs(s) < eyeRx * .88f ? Sat((.8f - Math.Abs(bend)) / soft + .5f) * Sat((.2f - o) / .04f) : 0;
+                cheek *= Sat((o - .16f) / .04f);
+                float rim = Oval(s, y, eyeRx + .8f, ry + .8f, soft) * cheek, iris = Oval(s, y, eyeRx, ry, soft) * cheek;
+                gazeY -= 1.6f * (1 - o); // the pupil goes up with the cheek instead of being cut in half
                 Mix(ref c, dark, rim); Mix(ref c, eye, iris);
                 Mix(ref c, new Rgb { R = 1, G = .93f, B = .62f }, iris * Sat(y / 9 + .1f) * .8f);  // lighter towards the bottom, like glass
                 Mix(ref c, dark, iris * Oval(sg - gazeS, y - gazeY, pupilRx, Math.Min(pupilRy, ry * .82f), soft));
                 Mix(ref c, new Rgb { R = 1, G = 1, B = 1 }, iris * Oval(sg - gazeS - 1.15f * shine, y - gazeY + 1.6f * shine, shine, shine, soft));
-                glow = iris;
+                Mix(ref c, lid, shut); glow = Math.Max(iris, shut);
             }
             if (mouth > .03f)
             {

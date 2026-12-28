@@ -51,9 +51,10 @@ namespace MeoCursor
 
         public void Dispose()
         {
-            foreach (IDisposable d in new IDisposable[] { white, pink, dark, shadow, headShade, star, ring, patch, fur, light, points, stripe, eye, limb, rimPen, line, detail, whisker, starRim, zPen, zRim }) d.Dispose();
+            foreach (IDisposable d in new IDisposable[] { cheek, white, pink, dark, shadow, headShade, star, ring, patch, fur, light, points, stripe, eye, limb, rimPen, line, detail, whisker, starRim, zPen, zRim }) d.Dispose();
         }
 
+        readonly GraphicsPath cheek = new GraphicsPath();
         readonly float[] sole = new float[4];
         readonly float[] posed = new float[P.Count];
         /// The pose with a licking or scratching paw moved to its spot on the head.
@@ -77,7 +78,7 @@ namespace MeoCursor
         public void Draw(Graphics g, Cat cat, float ox, float oy)
         {
             float[] p = ToFace(cat);
-            float s = cat.Scale, f = cat.Facing * (float)Math.Cos(cat.Spin * Math.PI / 180);
+            float s = cat.Scale, f = cat.Facing * cat.Across;
             f = f < 0 ? -.45f + .55f * f : .45f + .55f * f; // never paper-thin while turning
 
             g.ResetTransform();
@@ -369,13 +370,24 @@ namespace MeoCursor
                 g.DrawLines(line, swirl);
                 return;
             }
-            if (open < .2f) { g.DrawArc(line, x - 3.4f, y - 2.4f, 6.8f, 4.4f, 15, 150); return; }
-            float h = ry * Math.Min(1, open);
+            // Closing, the eye keeps its round top and a cheek rises over it, down to a happy arc. Squashing it flat looks human.
+            float o = Math.Min(1, open), h = ry * (.8f + .2f * o);
+            y += 2 * (1 - o);
+            if (o < .2f) { g.DrawArc(line, x - 3.4f, y - h + .6f, 6.8f, 4.6f, 195, 150); return; }
+            GraphicsState whole = null;
+            if (o < .98f)
+            {
+                whole = g.Save();
+                float top = y - h + 1.8f + (2 * h + 1) * o;
+                cheek.Reset(); cheek.AddEllipse(x - 7, top, 14, 18);
+                g.SetClip(cheek, CombineMode.Exclude);
+            }
             g.FillEllipse(dark, x - rx - .7f, y - h - .7f, rx * 2 + 1.4f, h * 2 + 1.4f);
             g.FillEllipse(eye, x - rx, y - h, rx * 2, h * 2);
-            float ax = x + cat.LookX * 1.1f * (1 - cat.Stare), ay = y + cat.LookY * 1.1f * (1 - cat.Stare), ph = Math.Min(3.5f, h * .8f);
+            float ax = x + cat.LookX * 1.1f * (1 - cat.Stare), ay = y + cat.LookY * 1.1f * (1 - cat.Stare) - 1.4f * (1 - o), ph = Math.Min(3.5f, h * .8f);
             g.FillEllipse(dark, ax - 2.4f, ay - ph, 4.8f, ph * 2);
             g.FillEllipse(white, ax - 1.9f, ay - ph * .75f, 1.9f, Math.Min(1.9f, ph));
+            if (whole != null) g.Restore(whole);
         }
 
         void Stars(Graphics g, Cat cat, float f)
