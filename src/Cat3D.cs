@@ -83,14 +83,14 @@ namespace MeoCursor
             // Turning is a real rotation past the viewer, from three-quarter right to three-quarter left.
             // The three-quarter part follows cos(Rot), which keeps the face on the viewer's side when the cat is upside down.
             float upright = (float)Math.Cos(p[P.Rot] * Math.PI / 180);
-            view = M.Camera(14) * M.Yaw(90 - 90 * face + 30 * face * upright + 28 * face * cat.TapW + cat.Heading); // and it faces the viewer to tap, so left and right read clearly
+            view = M.Camera(14) * M.Yaw(cat.BodyYaw + 30 * face * (upright - 1) + 28 * face * cat.TapW + cat.Heading); // and it faces the viewer to tap, so left and right read clearly
             body = view * M.Nod(p[P.Rot]);
             pivot = view.Mul(p[P.PivX] * Side, p[P.PivY], 0);
             float px = p[P.PivX] * Side, py = p[P.PivY];
             float stare = cat.Stare, turn = headTurn - cat.LookX * 14 - 26 * cat.TapW + cat.HeadYaw, nod = p[P.HdA] + cat.LookY * 10;
             turn += (32 * cat.Front - turn) * cat.OrbitW;
             turn += (60 - turn) * stare; nod += (-14 - nod) * stare; // undo the three-quarter view and the camera looking down
-            head = body * M.Yaw(face * turn + (float)Math.Sin(cat.Time * 15) * 24 * cat.HeadShake) * M.Roll(cat.TapSide * 11 + cat.HeadTilt * face) * M.Nod(nod);
+            head = body * M.Yaw(cat.HeadSide * turn + (float)Math.Sin(cat.Time * 15) * 24 * cat.HeadShake) * M.Roll(cat.TapSide * 11 + cat.HeadTilt * face) * M.Nod(nod);
 
             Build(cat, p, px, py, face);
             Shade(cat, p, target, face);
@@ -126,24 +126,33 @@ namespace MeoCursor
             return new V(headAt.X + v.X * scale, headAt.Y + v.Y * scale, headAt.Z + v.Z * scale);
         }
 
+        float bend, arch;
         void Build(Cat cat, float[] p, float px, float py, float face)
         {
             // torso
-            Cone(At(p[P.HipX], p[P.HipY], 0, px, py), p[P.HipR], At(p[P.ChX], p[P.ChY], 0, px, py), p[P.ChR], 4, fur, BodyId);
+            bend = cat.Bend * (chibi ? .7f : 1); arch = cat.Arch;
+            for (int i = 0; i <= Links; i++)
+            {
+                float t = i / (float)Links, sx, sy, sr;
+                cat.Spine(p, t, out sx, out sy, out sr);
+                spine[i] = At(sx, sy, bend * (t * t * 1.5f - t * 1.5f + .55f * t), px, py); // the middle swings out, the chest goes in
+                thick[i] = sr * scale;
+            }
+            Trunk();
 
-            headAt = At(p[P.HdX], p[P.HdY], 0, px, py);
+            headAt = At(p[P.HdX], p[P.HdY], bend * .85f, px, py);
 
             // legs: slightly apart, socks where the skin has them
             Leg(cat, p, P.B1X, P.HipX, P.HipY, 1, 5.5f, 5.2f, px, py, face); Leg(cat, p, P.B2X, P.HipX, P.HipY, 1, -5.5f, 5.2f, px, py, face);
             float hang = 1 - cat.HoldW * .5f;
-            Leg(cat, p, P.F1X, P.ChX, P.ChY, 2, 4.6f * hang, 4, px, py, face); Leg(cat, p, P.F2X, P.ChX, P.ChY, 2, -4.6f * hang, 4, px, py, face);
+            Leg(cat, p, P.F1X, P.ChX, P.ChY, 2, 4.6f * hang + bend * .5f, 4, px, py, face); Leg(cat, p, P.F2X, P.ChX, P.ChY, 2, -4.6f * hang + bend * .5f, 4, px, py, face);
 
             // tail: same curve as in 2D, brought round to the viewer's side when asleep
             double a = p[P.TailA] * Math.PI / 180, x = p[P.HipX] - p[P.HipR] * .7, y = p[P.HipY] + p[P.HipR] * .3;
-            float bend = -tailStep * tailStep / 90; // on the round track the tail follows the curve
+            float curve = -tailStep * tailStep / 90; // on the round track the tail follows the curve
             for (int i = 0; i < tail.Length; i++)
             {
-                tail[i] = At((float)x, (float)y, cat.SleepW * face * Math.Min(1, i / 2.5f) * 11 + cat.OrbitW * face * bend * i * i, px, py);
+                tail[i] = At((float)x, (float)y, cat.SleepW * face * Math.Min(1, i / 2.5f) * 11 + cat.OrbitW * face * curve * i * i - cat.Bend * .05f * i * i, px, py);
                 x += Math.Cos(a) * tailStep; y += Math.Sin(a) * tailStep; a += p[P.TailC] * Math.PI / 180;
             }
             for (int i = 0; i < 8; i++)
@@ -172,7 +181,7 @@ namespace MeoCursor
                 Cone(OnHead(-1, -8, side * 7.6f), 5.6f, tip, 1.4f, 2, c, Plain);
                 Cone(OnHead(2.6f, -9.5f, side * 8), 2.9f, OnHead(.6f - back * 6, -18.3f + back * 4.5f, side * (10 + back * 2)), .75f, .6f, black ? light : pink, Plain);
             }
-            Cone(OnHead(0, 0, -headW), headR, OnHead(0, 0, headW), headR, 2, fur, HeadId);
+            Cone(OnHead(0, 0, -headW), headR, OnHead(0, 0, headW), headR, 3, fur, HeadId);
             if (!black) Cone(OnHead(headR - 3.4f, eyeY + 5.3f, -1.8f), 4.3f, OnHead(headR - 3.4f, eyeY + 5.3f, 1.8f), 4.3f, 1.5f, light, HeadId);
         }
 
@@ -181,7 +190,7 @@ namespace MeoCursor
             float raised = 0;
             if (jx == P.ChX) raised = Reach(p[foot + 1]) * (1.6f + s * .21f * face); // hanging: undo the camera tilt
             raised += footR - 3.2f;
-            V top = At(p[jx] + forward, p[jy] + 3, s, px, py), end = At(p[foot], p[foot + 1] - .4f - raised, s, px, py), toe = At(p[foot] + 1.8f, p[foot + 1] - .1f - raised, s, px, py);
+            V top = At(p[jx] + forward, p[jy] + 3, s * .78f, px, py), end = At(p[foot], p[foot + 1] - .4f - raised, s, px, py), toe = At(p[foot] + 1.8f, p[foot + 1] - .1f - raised, s, px, py);
             int paw = foot == P.F1X ? 0 : 1;
             float reach = jx == P.ChX ? cat.Tapping[paw] : 0;
             if (reach > 0)
@@ -210,7 +219,8 @@ namespace MeoCursor
                 toe = new V(toe.X + (hit.X - toe.X) * up, toe.Y + (hit.Y - toe.Y) * up, toe.Z + (hit.Z - toe.Z) * up);
             }
             Rgb sock = skin.Points != skin.Fur ? points : skin.Striped ? light : coat;
-            Cone(top, r * legR, end, footR, 2.5f, coat, Plain);
+            Cone(top, r * legR, end, footR, 6, coat, Plain); // melts into the body
+
             Cone(end, footR, toe, footR - .2f, 1, sock, Plain);
             // the pads belong to whichever paw is really up: the far one stands in when the cat faces left
             Pads(top, new V((end.X + toe.X) / 2, (end.Y + toe.Y) / 2, (end.Z + toe.Z) / 2), up > .001f ? up : front && cat.PawUp > .01f || !front && cat.HindUp > .01f ? 0 : cat.Sole(foot));
@@ -234,6 +244,92 @@ namespace MeoCursor
             }
         }
         static V Unit(float x, float y, float z) { float l = 1 / ((float)Math.Sqrt(x * x + y * y + z * z) + 1e-5f); return new V(x * l, y * l, z * l); }
+
+        const int Links = 24;
+        readonly V[] spine = new V[Links + 1];
+        readonly float[] thick = new float[Links + 1];
+
+        /// Rasterises the torso: a ball swept along the spine, in one piece so that no joints show. Must be the first shape.
+        void Trunk()
+        {
+            float rim = Rim * scale + 1.5f, l = w, t = h, r = 0, b = 0;
+            for (int i = 0; i <= Links; i++)
+            {
+                float big = thick[i] + rim;
+                l = Math.Min(l, spine[i].X - big); r = Math.Max(r, spine[i].X + big); t = Math.Min(t, spine[i].Y - big); b = Math.Max(b, spine[i].Y + big);
+            }
+            int left = Math.Max(0, (int)l), right = Math.Min(w, (int)r + 1), top = Math.Max(0, (int)t), bottom = Math.Min(h, (int)b + 1);
+            if (left >= right || top >= bottom) return;
+            x0 = Math.Min(x0, left); y0 = Math.Min(y0, top); x1 = Math.Max(x1, right); y1 = Math.Max(y1, bottom);
+            {
+                V p = spine[0], q = spine[Links];
+                axisX = q.X - p.X; axisY = q.Y - p.Y; half = (float)Math.Sqrt(axisX * axisX + axisY * axisY) + .01f; axisX /= half; axisY /= half; half /= 2;
+                midX = (p.X + q.X) / 2; midY = (p.Y + q.Y) / 2; fat = 0;
+                for (int i = 0; i <= Links; i++)
+                {
+                    float ex = spine[i].X - midX, ey = spine[i].Y - midY, u = Math.Max(0, Math.Abs(ex * axisX + ey * axisY) - half), v = ey * axisX - ex * axisY;
+                    fat = Math.Max(fat, thick[i] + (float)Math.Sqrt(u * u + v * v));
+                }
+            }
+            for (int y = top; y < bottom; y++)
+                for (int x = left, i = y * w + left; x < right; x++, i++)
+                {
+                    float fx = x + .5f, fy = y + .5f, dx, dy, rad;
+                    // outline: how far inside the silhouette
+                    float edge = -1e9f; int at = 0;
+                    if (Far(fx, fy, rim)) continue;
+                    for (int k = 0; k <= Links; k += 4) { float e = Inside(k, fx, fy); if (e > edge) { edge = e; at = k; } }
+                    if (edge < -rim - 3) continue;
+                    float u = Peak(at, fx, fy, false, ref edge);
+                    if (edge > sd[i]) sd[i] = edge;
+                    if (edge < -.8f) continue;
+                    float depth = Fringe, nzz = 0;
+                    if (edge > 0)
+                    {
+                        // surface: the frontmost ball at this pixel
+                        float best = -1e9f; int near = 0;
+                        for (int k = 0; k <= Links; k += 4) { float e = Front(k, fx, fy); if (e > best) { best = e; near = k; } }
+                        if (best > -1e8f) u = Peak(near, fx, fy, true, ref best);
+                    }
+                    int j = Math.Min(Links - 1, (int)u); float m = u - j;
+                    V p = spine[j], q = spine[j + 1];
+                    dx = fx - p.X - (q.X - p.X) * m; dy = fy - p.Y - (q.Y - p.Y) * m; rad = thick[j] + (thick[j + 1] - thick[j]) * m;
+                    if (edge > 0) { nzz = (float)Math.Sqrt(Math.Max(0, rad * rad - dx * dx - dy * dy)); depth = p.Z + (q.Z - p.Z) * m + nzz; }
+                    z[i] = depth; id[i] = BodyId;
+                    nx[i] = dx / rad; ny[i] = dy / rad; nz[i] = nzz / rad;
+                    cr[i] = fur.R; cg[i] = fur.G; cb[i] = fur.B;
+                }
+        }
+        /// Cheap test: outside the capsule round the straight line from hips to chest, however much the spine bends.
+        bool Far(float x, float y, float rim)
+        {
+            float dx = x - midX, dy = y - midY, u = dx * axisX + dy * axisY, v = dy * axisX - dx * axisY;
+            u = Math.Abs(u) - half; if (u < 0) u = 0;
+            float reach = fat + rim;
+            return u * u + v * v > reach * reach;
+        }
+        float midX, midY, axisX, axisY, half, fat;
+        float Inside(int k, float x, float y) { float dx = x - spine[k].X, dy = y - spine[k].Y; return thick[k] - (float)Math.Sqrt(dx * dx + dy * dy); }
+        /// Depth of ball k here; falls away steeply outside it, so the search still knows which way to go.
+        float Front(int k, float x, float y)
+        {
+            float dx = x - spine[k].X, dy = y - spine[k].Y, d = thick[k] * thick[k] - dx * dx - dy * dy;
+            return d >= 0 ? spine[k].Z + (float)Math.Sqrt(d) : -1e9f;
+        }
+        /// Finds the best place between the balls: walks to the best one, then a parabola through its neighbours.
+        float Peak(int k, float x, float y, bool front, ref float best)
+        {
+            // uphill from the coarse guess; a and c end up as the two neighbours of the best ball
+            float a = k > 0 ? front ? Front(k - 1, x, y) : Inside(k - 1, x, y) : -1e9f, c = k < Links ? front ? Front(k + 1, x, y) : Inside(k + 1, x, y) : -1e9f;
+            while (c > best) { a = best; best = c; k++; c = k < Links ? front ? Front(k + 1, x, y) : Inside(k + 1, x, y) : -1e9f; }
+            while (a > best) { c = best; best = a; k--; a = k > 0 ? front ? Front(k - 1, x, y) : Inside(k - 1, x, y) : -1e9f; }
+            float bow = a - 2 * best + c;
+            if (a < -1e8f || c < -1e8f || bow > -1e-5f) return k;
+            float off = .5f * (a - c) / bow;
+            if (off > .5f) off = .5f; else if (off < -.5f) off = -.5f;
+            best -= .25f * (a - c) * off;
+            return k + off;
+        }
 
         /// Rasterises one tapered capsule. Radii and blend are in cat units.
         void Cone(V a, float ra, V b, float rb, float blend, Rgb c, byte part)
@@ -435,7 +531,8 @@ namespace MeoCursor
         {
             float hx = p[P.HipX] * Side, cx = p[P.ChX] * Side, dx = cx - hx, dy = p[P.ChY] - p[P.HipY], l = (float)Math.Sqrt(dx * dx + dy * dy) + .01f;
             dx /= l; dy /= l;
-            float along = (f - hx) * dx + (y - p[P.HipY]) * dy, over = (f - hx) * dy - (y - p[P.HipY]) * dx; // over > 0 is the back
+            float along = (f - hx) * dx + (y - p[P.HipY]) * dy, over = (f - hx) * dy - (y - p[P.HipY]) * dx, u = Sat(along / l); // over > 0 is the back
+            over -= 2 * u * (1 - u) * arch;
             if (skin.Striped) Mix(ref c, stripe, Sat(((float)Math.Cos(along * .85) - .45f) * 3) * Sat((over - 1.5f) * .5f));
             else
             {

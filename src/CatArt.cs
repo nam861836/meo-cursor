@@ -36,7 +36,7 @@ namespace MeoCursor
             patch = new SolidBrush(Color.FromArgb(62, 54, 58));
         readonly SolidBrush fur, light, points, stripe, eye;
         readonly Pen limb, rimPen, line, detail, whisker, starRim, zPen, zRim;
-        readonly PointF[] quad = new PointF[4], ear = new PointF[3], tail = new PointF[9], starPts = new PointF[10], zPts = new PointF[4];
+        readonly PointF[] ear = new PointF[3], tail = new PointF[9], starPts = new PointF[10], zPts = new PointF[4];
 
         public CatArt(Skin s)
         {
@@ -51,10 +51,12 @@ namespace MeoCursor
 
         public void Dispose()
         {
-            foreach (IDisposable d in new IDisposable[] { cheek, white, pink, dark, shadow, headShade, star, ring, patch, fur, light, points, stripe, eye, limb, rimPen, line, detail, whisker, starRim, zPen, zRim }) d.Dispose();
+            foreach (IDisposable d in new IDisposable[] { cheek, trunk, heart, burst, detailYarn, white, pink, dark, shadow, headShade, star, ring, patch, fur, light, points, stripe, eye, limb, rimPen, line, detail, whisker, starRim, zPen, zRim }) d.Dispose();
         }
 
-        readonly GraphicsPath cheek = new GraphicsPath();
+        readonly GraphicsPath cheek = new GraphicsPath(), heart = new GraphicsPath();
+        readonly Pen burst = Round(Color.White, 2);
+        readonly Pen detailYarn = Round(Color.White, 1.1f);
         readonly float[] sole = new float[4];
         readonly float[] posed = new float[P.Count];
         /// The pose with a licking or scratching paw moved to its spot on the head.
@@ -114,6 +116,9 @@ namespace MeoCursor
             if (cat.SleepW > .3f) Zs(g, cat, f);
             if (cat.BusyW > .02f) Ring(g, cat);
             if (cat.Dust < 1) Puffs(g, cat);
+            if (cat.Hit < 1) Burst(g, cat);
+            if (cat.PetW > .03f) Hearts(g, cat, f);
+            if (cat.YarnW > .03f) Yarn(g, cat);
             if (Math.Abs(cat.PanV) >= .05f) Wake(g, cat);
         }
 
@@ -147,6 +152,24 @@ namespace MeoCursor
                 }
         }
 
+        /// A click: three short, thick sparks above the spot, so what was clicked stays visible.
+        void Burst(Graphics g, Cat cat)
+        {
+            float t = cat.Hit, o = 1 - (1 - t) * (1 - t) * (1 - t), k = cat.HitPower, x = cat.HitX, y = cat.HitY;
+            int alpha = (int)(255 * Math.Min(1, (1 - t) * 1.6f));
+            for (int pass = 0; pass < 2; pass++)
+            {
+                burst.Width = pass == 0 ? 4.8f : 2.7f;
+                burst.Color = pass == 0 ? Color.FromArgb(alpha, Color.White) : Color.FromArgb(alpha, 255, 184, 46);
+                for (int i = -1; i <= 1; i++)
+                {
+                    double a = -Math.PI / 2 + i * .5;
+                    float c = (float)Math.Cos(a), s = (float)Math.Sin(a), from = (8 + 5 * o) * k, to = from + (i == 0 ? 5.5f : 4) * k * (1 - t);
+                    g.DrawLine(burst, x + c * from, y + s * from, x + c * to, y + s * to);
+                }
+            }
+        }
+
         /// Loading ring round the click point.
         void Ring(Graphics g, Cat cat)
         {
@@ -168,7 +191,7 @@ namespace MeoCursor
         /// Stars and Zs only, on top of the 3D cat.
         public void DrawEffects(Graphics g, Cat cat, float ox, float oy)
         {
-            if (cat.Mood != Mood.Dizzy && cat.SleepW <= .3f && cat.BusyW <= .02f && cat.Dust >= 1 && Math.Abs(cat.PanV) < .05f) return;
+            if (cat.Mood != Mood.Dizzy && cat.SleepW <= .3f && cat.BusyW <= .02f && cat.Dust >= 1 && cat.Hit >= 1 && cat.PetW <= .03f && cat.YarnW <= .03f && Math.Abs(cat.PanV) < .05f) return;
             g.ResetTransform();
             g.TranslateTransform(ox, oy);
             g.ScaleTransform(cat.Scale, cat.Scale);
@@ -181,7 +204,7 @@ namespace MeoCursor
             if (rim || !cat.TailInFront) Tail(g, rim);
             Limb(g, p[P.HipX] - 1, p[P.HipY] + 2, p[P.B2X], p[P.B2Y], skin.Far, rim, sole[3]);
             if (rim || cat.HoldW <= .3f) Limb(g, p[P.ChX], p[P.ChY] + 3, p[P.F2X], p[P.F2Y], skin.Far, rim, sole[1]);
-            Body(g, p, rim);
+            Body(g, cat, p, rim);
             Limb(g, p[P.HipX] + 1, p[P.HipY] + 3, p[P.B1X], p[P.B1Y], skin.Fur, rim, sole[2]);
             if (rim || !front) Limb(g, p[P.ChX] + 1, p[P.ChY] + 3, p[P.F1X], p[P.F1Y], skin.Fur, rim, sole[0]);
             if (!rim && cat.TailInFront) Tail(g, false);
@@ -236,16 +259,28 @@ namespace MeoCursor
             g.FillEllipse(b, x - r, y - r, r * 2, r * 2);
         }
 
-        void Body(Graphics g, float[] p, bool rim)
+        readonly PointF[] torso = new PointF[14];
+        readonly GraphicsPath trunk = new GraphicsPath();
+        void Body(Graphics g, Cat cat, float[] p, bool rim)
         {
             float hx = p[P.HipX], hy = p[P.HipY], hr = p[P.HipR], cx = p[P.ChX], cy = p[P.ChY], cr = p[P.ChR];
             float dx = cx - hx, dy = cy - hy, d = (float)Math.Sqrt(dx * dx + dy * dy) + .01f, nx = -dy / d, ny = dx / d;
             Brush b = rim ? white : fur;
-            quad[0] = new PointF(hx + nx * hr, hy + ny * hr); quad[1] = new PointF(cx + nx * cr, cy + ny * cr);
-            quad[2] = new PointF(cx - nx * cr, cy - ny * cr); quad[3] = new PointF(hx - nx * hr, hy - ny * hr);
-            if (rim) g.DrawPolygon(rimPen, quad);
-            Circle(g, b, hx, hy, hr, rim); Circle(g, b, cx, cy, cr, rim);
-            g.FillPolygon(b, quad);
+            float x0, y0, r0, x1, y1, r1;
+            cat.Spine(p, 0, out x0, out y0, out r0); cat.Spine(p, 1, out x1, out y1, out r1);
+            for (int i = 0; i < 7; i++)
+            {
+                float sx, sy, sr, ax, ay, bx, by, no;
+                cat.Spine(p, i / 6f, out sx, out sy, out sr);
+                cat.Spine(p, i / 6f - .02f, out ax, out ay, out no); cat.Spine(p, i / 6f + .02f, out bx, out by, out no);
+                float tx = bx - ax, ty = by - ay, tl = (float)Math.Sqrt(tx * tx + ty * ty) + 1e-4f;
+                tx /= tl; ty /= tl;
+                torso[i] = new PointF(sx - ty * sr, sy + tx * sr); torso[13 - i] = new PointF(sx + ty * sr, sy - tx * sr);
+            }
+            trunk.Reset(); trunk.AddCurve(torso, 0, 6, .5f); trunk.AddCurve(torso, 7, 6, .5f); trunk.CloseFigure();
+            if (rim) g.DrawPath(rimPen, trunk);
+            Circle(g, b, x0, y0, r0, rim); Circle(g, b, x1, y1, r1, rim);
+            g.FillPath(b, trunk);
             if (rim) return;
             // the back is the side away from +normal (the belly) when the cat stands
             if (skin.Striped)
@@ -405,6 +440,46 @@ namespace MeoCursor
                 g.DrawPolygon(starRim, starPts);
                 g.FillPolygon(star, starPts);
             }
+        }
+
+        void Hearts(Graphics g, Cat cat, float f)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                float t = cat.Time * .75f + i / 3f;
+                t -= (float)Math.Floor(t);
+                int alpha = (int)(255 * Math.Min(1, 1.6 * Math.Sin(t * Math.PI)) * cat.PetW);
+                float r = 2.6f + t * 1.6f, x = 6 * f + (i - 1) * 13 + (float)Math.Sin(t * 5 + i * 2) * 2.5f, y = -54 - t * 22;
+                heart.Reset();
+                heart.AddBezier(x, y + r, x - r * 2.1f, y - r * .3f, x - r * 1.1f, y - r * 1.7f, x, y - r * .5f);
+                heart.AddBezier(x, y - r * .5f, x + r * 1.1f, y - r * 1.7f, x + r * 2.1f, y - r * .3f, x, y + r);
+                zRim.Color = Color.FromArgb(alpha, Color.White); ring.Color = Color.FromArgb(alpha, 242, 104, 128);
+                g.DrawPath(zRim, heart); g.FillPath(ring, heart);
+            }
+        }
+
+        /// A ball of yarn with its loose end trailing on the ground.
+        void Yarn(Graphics g, Cat cat)
+        {
+            const float R = 7;
+            float x = cat.YarnX, y = cat.YarnY, side = cat.Facing >= 0 ? 1 : -1, w = cat.YarnW * Math.Max(0, Math.Min(1, (70 - Math.Abs(x)) / 10));
+            if (w <= .03f) return;
+            int alpha = (int)(255 * w);
+            shadow.Color = Color.FromArgb((int)(38 * w), 0, 0, 0);
+            g.FillEllipse(shadow, x - R, -2, R * 2, 4);
+            // the loose end
+            float wave = (float)Math.Sin(cat.YarnRoll * 1.4f) * 2;
+            zRim.Color = Color.FromArgb(alpha, Color.White); zPen.Color = Color.FromArgb(alpha, 226, 92, 116);
+            for (int pass = 0; pass < 2; pass++)
+                g.DrawBezier(pass == 0 ? zRim : zPen, x, y + R - 1, x + side * 6, 1 + wave, x + side * 10, -3 - wave, x + side * 15, 0);
+            ring.Color = Color.FromArgb(alpha, Color.White); g.FillEllipse(ring, x - R - 1.9f, y - R - 1.9f, R * 2 + 3.8f, R * 2 + 3.8f);
+            ring.Color = Color.FromArgb(alpha, 240, 118, 138); g.FillEllipse(ring, x - R, y - R, R * 2, R * 2);
+            GraphicsState st = g.Save();
+            g.TranslateTransform(x, y); g.RotateTransform(cat.YarnRoll * 57.3f);
+            detailYarn.Color = Color.FromArgb(alpha, 200, 70, 98);
+            for (int i = -1; i <= 1; i++) g.DrawArc(detailYarn, -R - 3 + i * 3.2f, -R * .8f, 9, R * 1.6f, -62, 124);
+            for (int i = 0; i < 2; i++) g.DrawArc(detailYarn, -1.5f + i * 2.4f, -5.2f + i * 2.8f, 6, 5, 170, 120);
+            g.Restore(st);
         }
 
         void Zs(Graphics g, Cat cat, float f)

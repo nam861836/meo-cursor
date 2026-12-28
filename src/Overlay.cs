@@ -174,6 +174,7 @@ namespace MeoCursor
             cat.PanDead = 15 * Native.SystemDpiScale();
             cat.FollowSpeed = cfg.Follow;
             cat.AsPointer = cfg.AsPointer;
+            cat.Round = cfg.Style > 0;
             cat.AllowHold = cfg.HoldOnDrag;
             art = new CatArt(Skin.All[cfg.Skin]);
             w = (int)Math.Ceiling(CanvasW * cat.Scale); h = (int)Math.Ceiling(CanvasH * cat.Scale);

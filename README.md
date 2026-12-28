@@ -4,11 +4,11 @@
 
 A cat that follows your mouse on Windows 10/11. One small exe, nothing else to install.
 
-![The cat follows the mouse, taps on click, rolls on scroll, hangs on drag and gets dizzy when shaken](docs/demo.gif)
+![The cat turns to follow the mouse, taps on click, rolls on scroll, hangs on drag, purrs when stroked and gets dizzy when shaken](docs/demo.gif)
 
 Three styles: 2D, 3D and chibi.
 
-![The three styles side by side, licking a paw, looking around and yawning](docs/styles.gif)
+![The three styles side by side, playing with a ball of yarn and licking a paw](docs/styles.gif)
 
 Made for personal use, inspired by [catcursor.space](https://www.catcursor.space/). The code and the cat art here are original, and this project is not affiliated with catcursor.space.
 

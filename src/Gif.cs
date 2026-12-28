@@ -30,7 +30,7 @@ namespace MeoCursor
             readonly Cat3D solid;
             readonly int w = (int)(Overlay.CanvasW * S), h = (int)(Overlay.CanvasH * S);
             public readonly Cat Cat = new Cat { Scale = S };
-            public Actor(string style) { if (style != "2d") solid = new Cat3D(Skin.All[0], w, h, style == "chibi"); }
+            public Actor(string style) { Cat.Round = style != "2d"; if (style != "2d") solid = new Cat3D(Skin.All[0], w, h, style == "chibi"); }
 
             public void Draw(Graphics g)
             {
@@ -86,14 +86,23 @@ namespace MeoCursor
                 float x = left, y = ground;
                 for (int i = 0; i < 200; i++) a.Cat.Step(Dt, x, y, 0, 0, 0);
                 int was = 0;
-                const float end = 15.6f;
+                const float end = 19.7f, circle = 1.8f, petting = 2.3f; // the two scenes put in before clicking and before shaking
                 int n = (int)(end / Dt);
                 for (int i = 0; i < n; i++)
                 {
-                    float t = i * Dt;
+                    float t = i * Dt, extra = 0;
+                    if (t > 1.9f) { extra = Math.Min(circle, t - 1.9f); t -= extra; }
+                    float stroke = -1;
+                    if (t > 10.2f) { stroke = Math.Min(petting, t - 10.2f); t -= stroke; }
                     int down = 0, wheel = 0;
                     string say = "Follows your mouse";
-                    if (t < 2.4f) x = left + (right - left) * Smooth((t - .4f) / 1.3f);
+                    if (extra > 0 && extra < circle)
+                    {
+                        double angle = extra / circle * 2 * Math.PI;
+                        x = right - 62 * (float)Math.Sin(angle); y = ground - 48 * (1 - (float)Math.Cos(angle));
+                    }
+                    else if (stroke >= 0 && stroke < petting) { say = "Stroke gently"; x = mid + (stroke < 1.7f ? 16 * (float)Math.Sin(stroke * 24) : 0); }
+                    else if (t < 2.4f) x = left + (right - left) * Smooth((t - .4f) / 1.3f);
                     else if (t < 5.4f)
                     {
                         say = t < 3.4f ? "Left click" : t < 4.4f ? "Right click" : "Middle click";
@@ -132,8 +141,9 @@ namespace MeoCursor
         static void Styles(string file)
         {
             const int W = 640, H = 215;
+            const float Pace = 1.1f;
             string[] keys = { "2d", "3d", "chibi" }, names = { "2D", "3D", "Chibi" };
-            Act[] acts = { Act.Lick, Act.Look, Act.Yawn };
+            Act[] acts = { Act.Yarn, Act.Lick };
             using (Gif gif = new Gif(W, H, FrameCs))
             using (Bitmap frame = new Bitmap(W, H, PixelFormat.Format32bppArgb))
             {
@@ -145,8 +155,8 @@ namespace MeoCursor
                 }
                 foreach (Act act in acts)
                 {
-                    foreach (Actor a in cats) a.Cat.Play(act);
-                    int n = (int)((Cat.Length(act) + .2f) / Dt);
+                    foreach (Actor a in cats) a.Cat.Play(act, Pace);
+                    int n = (int)((Cat.Length(act) / Pace + .2f) / Dt);
                     for (int i = 0; i < n; i++)
                     {
                         for (int c = 0; c < 3; c++) cats[c].Cat.Step(Dt, W * (2 * c + 1) / 6f + 48, 150, 0, 0, 0);
