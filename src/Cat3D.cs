@@ -200,6 +200,7 @@ namespace MeoCursor
                 if (black) Mix(ref coat, new Rgb(Color.FromArgb(104, 99, 118)), up * .6f); // black on black would vanish
                 // To a spot on the surface of the head, whichever way the head is turned.
                 float u = front ? cat.PawU : cat.HindU, v = front ? cat.PawV : cat.HindV, side = face >= 0 ? 1 : -1;
+                if (front) u = Math.Max(.05f, .05f + (u - .4f) * 3.3f); // licking: in front of the mouth, where the tongue is; washing: out by the cheek
                 float f = (float)Math.Sqrt(Math.Max(0, 1 - u * u - v * v)), r0 = headR + footR * .55f;
                 V hit = OnHead(f * r0, v * r0, side * u * (r0 + headW));
                 end = new V(end.X + (hit.X - end.X) * up, end.Y + (hit.Y - end.Y) * up, end.Z + (hit.Z - end.Z) * up);
