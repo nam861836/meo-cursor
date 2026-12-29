@@ -13,7 +13,7 @@ namespace MeoCursor
         {
             const int cols = 8;
             const float S = 1.5f;
-            string[] rows = { "sit", "walk", "run", "turn", "swat", "roll", "hold", "dizzy", "sleep", "walk", "sit", "swat", "sleep", "right", "both", "swat <", "right <", "both <", "notch", "Link", "Text", "Wait", "Busy", "Wide", "Tall", "No", "tap link", "land", "land run", "ears", "Lick", "Lick <", "Scratch", "Scratch <", "Stretch", "Look", "Look <", "Tail", "Knead", "Yarn", "Yarn <", "pet", "pet <", "wake", "Yawn", "Drowse", "pan down", "pan up", "pan up <" };
+            string[] rows = { "sit", "walk", "run", "turn", "swat", "roll", "hold", "dizzy", "sleep", "walk", "sit", "swat", "sleep", "right", "both", "swat <", "right <", "both <", "notch", "Link", "Text", "Wait", "Busy", "Wide", "Tall", "No", "tap link", "land", "land run", "ears", "Lick", "Lick <", "Scratch", "Scratch <", "Stretch", "Look", "Look <", "Tail", "Knead", "Yarn", "Yarn <", "pet", "pet <", "wake", "Yawn", "Drowse", "pan down", "pan up", "pan up <", "rise", "rise more", "rise run" };
             int cw = (int)(Overlay.CanvasW * S), ch = (int)(Overlay.CanvasH * S);
             using (Bitmap bmp = new Bitmap(cw * cols, ch * rows.Length, PixelFormat.Format32bppPArgb))
             using (Graphics g = Graphics.FromImage(bmp))
@@ -41,8 +41,8 @@ namespace MeoCursor
                         if (!plays && Enum.TryParse(k, out cue)) cat.Cue = cue; else if (k == "tap link") { cat.Cue = Cue.Link; k = "swat"; }
                         for (int i = 0; i < 100; i++) cat.Step(dt, x, y, 0, 0, 0);
                         if (plays) cat.Play(trick);
-                        int warm = k == "walk" || k == "run" ? 100 : k == "pet" ? 110 : k == "wake" ? 9010 : k == "sleep" ? 9000 : k.StartsWith("pan") ? 20 : k == "ears" ? 115 : k == "dizzy" ? 95 : k == "hold" || k.StartsWith("land") ? 50 : 0;
-                        int every = plays ? (int)(Cat.Length(trick) * 144 / cols) : k == "sleep" ? 40 : k == "wake" ? 9 : k == "pet" ? 14 : k.StartsWith("pan") ? 17 : k == "ears" ? 8 : k == "sit" ? 40 : k == "notch" ? 12 : k == "hold" ? 14 : k.StartsWith("land") ? 9 : k == "dizzy" ? 12 : 6;
+                        int warm = k == "walk" || k == "run" ? 100 : k == "pet" ? 110 : k == "wake" ? 9010 : k == "sleep" ? 9000 : k.StartsWith("pan") ? 20 : k == "ears" ? 115 : k == "dizzy" ? 95 : k == "rise more" ? 90 + 340 + 150 : k.StartsWith("rise") ? 90 + 340 : k == "hold" || k.StartsWith("land") ? 50 : 0;
+                        int every = plays ? (int)(Cat.Length(trick) * 144 / cols) : k == "sleep" ? 40 : k == "wake" ? 9 : k == "pet" ? 14 : k.StartsWith("pan") ? 17 : k == "ears" ? 8 : k == "sit" ? 40 : k == "notch" ? 12 : k == "hold" ? 14 : k.StartsWith("land") ? 9 : k == "dizzy" ? 12 : k == "rise more" ? 13 : k.StartsWith("rise") ? 20 : 6;
                         for (int i = 0; i < warm + every * cols; i++)
                         {
                             t += dt;
@@ -67,7 +67,8 @@ namespace MeoCursor
                             }
                             if (k == "pet") x = (float)Math.Sin(t * 14) * 13 * S;
                             if (k == "wake" && i > 9010 && i < 9020) x += 1;
-                            if (k == "dizzy" && i < 90) x = (float)Math.Sin(t * 34) * 120 * S;
+                            if (k == "rise run" && i > 470) x += 500 * S * dt;
+                            if ((k == "dizzy" || k.StartsWith("rise")) && i < 90) x = (float)Math.Sin(t * 34) * 120 * S;
                             cat.Step(dt, x, y, down, click, wheel);
                             int n = i - warm;
                             if (n < 0 || n % every != every - 1) continue;

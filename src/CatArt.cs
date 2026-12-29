@@ -112,7 +112,7 @@ namespace MeoCursor
         void Effects(Graphics g, Cat cat)
         {
             float f = cat.Facing;
-            if (cat.Mood == Mood.Dizzy) Stars(g, cat, f);
+            if (cat.DizzyW > .25f) Stars(g, cat, f);
             if (cat.SleepW > .3f) Zs(g, cat, f);
             if (cat.BusyW > .02f) Ring(g, cat);
             if (cat.Dust < 1) Puffs(g, cat);
@@ -191,7 +191,7 @@ namespace MeoCursor
         /// Stars and Zs only, on top of the 3D cat.
         public void DrawEffects(Graphics g, Cat cat, float ox, float oy)
         {
-            if (cat.Mood != Mood.Dizzy && cat.SleepW <= .3f && cat.BusyW <= .02f && cat.Dust >= 1 && cat.Hit >= 1 && cat.PetW <= .03f && cat.YarnW <= .03f && Math.Abs(cat.PanV) < .05f) return;
+            if (cat.DizzyW <= .25f && cat.SleepW <= .3f && cat.BusyW <= .02f && cat.Dust >= 1 && cat.Hit >= 1 && cat.PetW <= .03f && cat.YarnW <= .03f && Math.Abs(cat.PanV) < .05f) return;
             g.ResetTransform();
             g.TranslateTransform(ox, oy);
             g.ScaleTransform(cat.Scale, cat.Scale);
@@ -390,7 +390,7 @@ namespace MeoCursor
             const float rx = 3.9f, ry = 4.7f;
             line.Width = 1.4f;
             line.Color = skin.Fur.GetBrightness() < .3f ? skin.Eye : skin.Line;
-            if (cat.Mood == Mood.Dizzy)
+            if (cat.Spirals)
             {
                 const float R = 4.6f;
                 g.FillEllipse(dark, x - R - .7f, y - R - .7f, R * 2 + 1.4f, R * 2 + 1.4f);
@@ -427,10 +427,12 @@ namespace MeoCursor
 
         void Stars(Graphics g, Cat cat, float f)
         {
+            // round the head: beside the cat while it lies on its back, above it once it is up again
+            float mx = -20 + (cat.Out[P.HdX] + 20) * cat.Up, my = -35 + (cat.Out[P.HdY] - 17 + 35) * cat.Up;
             for (int i = 0; i < 3; i++)
             {
                 double a = cat.Time * 4.5 + i * Math.PI * 2 / 3;
-                float x = -20 * f + (float)Math.Cos(a) * 15, y = -35 + (float)Math.Sin(a) * 4.5f, r = 3.6f + (float)Math.Sin(a) * .8f;
+                float x = mx * f + (float)Math.Cos(a) * 15, y = my + (float)Math.Sin(a) * 4.5f, r = (3.6f + (float)Math.Sin(a) * .8f) * cat.DizzyW;
                 for (int k = 0; k < 10; k++)
                 {
                     double b = k * Math.PI / 5 - Math.PI / 2 + cat.Time;

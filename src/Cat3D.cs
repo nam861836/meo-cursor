@@ -413,7 +413,7 @@ namespace MeoCursor
             mouth = cat.Mouth; swirl = cat.Time * 1.5f % 1;
             float rim = Rim * scale, soft = 1 / scale;
             float gazeS = -cat.LookX * face * 1.3f * (1 - cat.Stare), gazeY = cat.LookY * 1.2f * (1 - cat.Stare), open = p[P.Eye];
-            bool dizzy = cat.Mood == Mood.Dizzy;
+            bool dizzy = cat.Spirals;
             float px = p[P.PivX] * Side, py = p[P.PivY];
 
             for (int y = y0; y < y1; y++)
