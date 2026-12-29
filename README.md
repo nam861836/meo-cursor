@@ -12,16 +12,24 @@ Three styles: 2D, 3D and chibi.
 
 Made for personal use, inspired by [catcursor.space](https://www.catcursor.space/). The code and the cat art here are original, and this project is not affiliated with catcursor.space.
 
-## Build and run
+## Download
+
+**[Download MeoCursor.exe](https://github.com/nam861836/meo-cursor/releases/latest/download/MeoCursor.exe)** and open it. There is nothing to install (Windows 10 version 1903 or later, or Windows 11).
+
+The exe is not signed, so Windows may show "Windows protected your PC" the first time: click **More info**, then **Run anyway**. GitHub builds it from the code here (see [release.yml](.github/workflows/release.yml)), or you can build it yourself.
+
+Turn the cat on or off with `Ctrl+Alt+K`. All options are in the cat icon next to the clock (right-click), in English or Vietnamese (`Language`).
+
+If the app gets killed and the pointer is still a paw print, open the app again and exit it, or run `MeoCursor.exe --restore`.
+
+## Build it yourself
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 .\bin\MeoCursor.exe
 ```
 
-Turn it on or off with `Ctrl+Alt+K`. All options are in the cat icon next to the clock (right-click), in English or Vietnamese (`Language`).
-
-If the app gets killed and the pointer is still a paw print, open the app again and exit it, or run `MeoCursor.exe --restore`.
+To publish a new version, push a tag: `git tag v1.1`, then `git push origin v1.1`.
 
 ## How it works
 
@@ -50,16 +58,24 @@ Con mèo chạy theo chuột trên Windows 10/11. Một file exe nhỏ, không c
 
 Làm để dùng cá nhân, lấy ý tưởng từ [catcursor.space](https://www.catcursor.space/). Code và hình mèo ở đây là tự làm, không liên quan tới dự án gốc.
 
-## Build và chạy
+## Tải về
+
+**[Tải MeoCursor.exe](https://github.com/nam861836/meo-cursor/releases/latest/download/MeoCursor.exe)** rồi mở lên là dùng, không cần cài gì (Windows 10 từ bản 1903, hoặc Windows 11).
+
+File exe chưa có chữ ký số nên lần đầu mở Windows có thể hiện "Windows protected your PC": bấm **More info** rồi **Run anyway**. File này do GitHub tự build từ code ở đây (xem [release.yml](.github/workflows/release.yml)), hoặc bạn có thể tự build.
+
+Bật/tắt mèo: `Ctrl+Alt+K`. Mọi tuỳ chọn nằm ở icon mèo cạnh đồng hồ (chuột phải), có tiếng Việt và tiếng Anh (mục `Ngôn ngữ`).
+
+Nếu app bị kill đột ngột và con trỏ vẫn là dấu chân: mở lại app rồi Thoát, hoặc chạy `MeoCursor.exe --restore`.
+
+## Tự build
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 .\bin\MeoCursor.exe
 ```
 
-Bật/tắt: `Ctrl+Alt+K`. Mọi tuỳ chọn nằm ở icon mèo cạnh đồng hồ (chuột phải), có tiếng Việt và tiếng Anh (mục `Ngôn ngữ`).
-
-Nếu app bị kill đột ngột và con trỏ vẫn là dấu chân: mở lại app rồi Thoát, hoặc chạy `MeoCursor.exe --restore`.
+Ra bản mới: đẩy một tag lên, `git tag v1.1` rồi `git push origin v1.1`.
 
 ## Cách hoạt động
 

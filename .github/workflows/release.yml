@@ -1,0 +1,26 @@
+# Push a tag like v1.0 and GitHub builds the exe from that code and puts it under Releases.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: ./build.ps1
+      - name: Check that it runs
+        run: |
+          Start-Process bin\MeoCursor.exe -ArgumentList '--icon', 'check.ico' -Wait
+          if (-not (Test-Path check.ico)) { throw 'MeoCursor.exe did not run' }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $sum = (Get-FileHash bin\MeoCursor.exe -Algorithm SHA256).Hash.ToLower()
+          "Download ``MeoCursor.exe`` below and open it. Windows 10 (1903 or later) or 11, nothing to install.`n`nSHA-256: ``$sum``" | Out-File notes.md
+          gh release create $env:GITHUB_REF_NAME bin\MeoCursor.exe --title "Meo Cursor $env:GITHUB_REF_NAME" --notes-file notes.md --generate-notes
