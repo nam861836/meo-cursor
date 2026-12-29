@@ -20,8 +20,9 @@ namespace MeoCursor
 
         public GamePopup(Game game, Settings cfg, bool atStart, Action never)
         {
-            title = atStart ? "Chưa mở được mèo" : "Đã tắt mèo";
-            text = atStart ? game.Title + " đang chạy và có anti-cheat. Tắt game rồi mở lại mèo nhé." : "Bạn vừa mở " + game.Title + ". Chơi xong thì tự mở lại mèo nhé.";
+            title = Lang.Say(atStart ? "Chưa mở được mèo|The cat can't come out yet" : "Đã tắt mèo|The cat has left");
+            text = string.Format(Lang.Say(atStart ? "{0} đang chạy và có anti-cheat. Tắt game rồi mở lại mèo nhé.|{0} is running and has anti-cheat. Close it, then open the cat again."
+                : "Bạn vừa mở {0}. Chơi xong thì tự mở lại mèo nhé.|You just opened {0}. Open the cat again when you're done playing."), game.Title);
             big = new Font("Segoe UI Semibold", 16 * s, GraphicsUnit.Pixel); small = new Font("Segoe UI", 13 * s, GraphicsUnit.Pixel);
             cat = Portrait(cfg, s);
 
@@ -33,7 +34,7 @@ namespace MeoCursor
             using (GraphicsPath p = Rounded(new RectangleF(0, 0, Width, Height), 14 * s)) Region = new Region(p);
 
             if (game.AntiCheat) return;
-            LinkLabel link = new LinkLabel { Text = "Lần sau đừng tắt với game này", Font = small, LinkColor = Soft, ActiveLinkColor = Ink, LinkBehavior = LinkBehavior.HoverUnderline, AutoSize = true, Location = new Point(Px(113), Px(96)), BackColor = Back };
+            LinkLabel link = new LinkLabel { Text = Lang.Say("Lần sau đừng tắt với game này|Don't exit for this game next time"), Font = small, LinkColor = Soft, ActiveLinkColor = Ink, LinkBehavior = LinkBehavior.HoverUnderline, AutoSize = true, Location = new Point(Px(113), Px(96)), BackColor = Back };
             link.LinkClicked += delegate { never(); Close(); };
             Controls.Add(link);
         }

@@ -20,7 +20,10 @@ namespace MeoCursor
             if (args.Length > 1 && args[0] == "--popup")
             {
                 Application.EnableVisualStyles();
-                using (GamePopup p = new GamePopup(new Game { Title = args.Length > 2 ? "Geometry Dash" : "VALORANT", AntiCheat = args.Length < 3 }, Settings.Load(), false, null))
+                Settings saved = Settings.Load();
+                string kind = args.Length > 2 ? args[2] : ""; // "start": refused at start-up, "safe": a game without anti-cheat
+                if (args.Length > 3) Lang.English = args[3] == "en";
+                using (GamePopup p = new GamePopup(new Game { Title = kind == "safe" ? "Geometry Dash" : "VALORANT", AntiCheat = kind != "safe" }, saved, kind == "start", null))
                 using (Bitmap b = new Bitmap(p.Width, p.Height)) { p.Location = new Point(-9000, -9000); p.Show(); Application.DoEvents(); p.DrawToBitmap(b, new Rectangle(0, 0, b.Width, b.Height)); b.Save(args[1]); }
                 return 0;
             }
@@ -70,33 +73,37 @@ namespace MeoCursor
             CreateHandle(new CreateParams());
             bool hotkey = Native.RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.K); // Ctrl+Alt+K, no auto-repeat
 
-            Toggle(menu.Items, hotkey ? "Bật mèo  (Ctrl+Alt+K)" : "Bật mèo", () => cfg.Enabled, v => cfg.Enabled = v);
+            Toggle(menu.Items, hotkey ? "Bật mèo  (Ctrl+Alt+K)|Show the cat  (Ctrl+Alt+K)" : "Bật mèo|Show the cat", () => cfg.Enabled, v => cfg.Enabled = v);
             menu.Items.Add(new ToolStripSeparator());
 
-            ToolStripItemCollection look = Sub("Phong cách");
+            ToolStripItemCollection look = Sub("Phong cách|Style");
             string[] looks = { "2D", "3D", "3D chibi" };
             for (int i = 0; i < 3; i++) { int n = i; Choice(look, looks[i], () => cfg.Style == n, () => cfg.Style = n); }
-            ToolStripItemCollection mode = Sub("Kiểu");
-            Choice(mode, "Mèo là trỏ chuột", () => cfg.AsPointer, () => cfg.AsPointer = true);
-            Choice(mode, "Mèo chạy theo sau: thong thả", () => !cfg.AsPointer && cfg.Follow < 15, () => { cfg.AsPointer = false; cfg.Follow = 10; });
-            Choice(mode, "Mèo chạy theo sau: nhanh", () => !cfg.AsPointer && cfg.Follow >= 15, () => { cfg.AsPointer = false; cfg.Follow = 22; });
-            ToolStripItemCollection skins = Sub("Chọn mèo");
+            ToolStripItemCollection mode = Sub("Kiểu|Mode");
+            Choice(mode, "Mèo là trỏ chuột|The cat is the pointer", () => cfg.AsPointer, () => cfg.AsPointer = true);
+            Choice(mode, "Mèo chạy theo sau: thong thả|The cat follows: relaxed", () => !cfg.AsPointer && cfg.Follow < 15, () => { cfg.AsPointer = false; cfg.Follow = 10; });
+            Choice(mode, "Mèo chạy theo sau: nhanh|The cat follows: fast", () => !cfg.AsPointer && cfg.Follow >= 15, () => { cfg.AsPointer = false; cfg.Follow = 22; });
+            ToolStripItemCollection skins = Sub("Chọn mèo|Cat");
             for (int i = 0; i < Skin.All.Length; i++) { int n = i; Choice(skins, Skin.All[i].Name, () => cfg.Skin == n, () => cfg.Skin = n); }
-            ToolStripItemCollection size = Sub("Kích thước");
-            Pick(size, new[] { "Nhỏ", "Vừa", "Lớn", "Rất lớn" }, new[] { .75f, 1f, 1.4f, 2f }, () => cfg.Size, v => cfg.Size = v);
-            ToolStripItemCollection mark = Sub("Điểm click");
-            string[] names = { "Dấu chân", "Chấm tròn", "Con trỏ của bạn" };
+            ToolStripItemCollection size = Sub("Kích thước|Size");
+            Pick(size, new[] { "Nhỏ|Small", "Vừa|Medium", "Lớn|Large", "Rất lớn|Extra large" }, new[] { .75f, 1f, 1.4f, 2f }, () => cfg.Size, v => cfg.Size = v);
+            ToolStripItemCollection mark = Sub("Điểm click|Click point");
+            string[] names = { "Dấu chân|Paw print", "Chấm tròn|Dot", "Con trỏ của bạn|Your own pointer" };
             for (int i = 0; i < 3; i++) { Marker m = (Marker)i; Choice(mark, names[i], () => cfg.Marker == m, () => cfg.Marker = m); }
 
             menu.Items.Add(new ToolStripSeparator());
-            Toggle(menu.Items, "Đu theo khi kéo chuột", () => cfg.HoldOnDrag, v => cfg.HoldOnDrag = v);
-            Toggle(menu.Items, "Ẩn khi trỏ vào chữ", () => cfg.HideOverText, v => cfg.HideOverText = v);
-            Toggle(menu.Items, "Ẩn khi có app toàn màn hình", () => cfg.HideFullscreen, v => cfg.HideFullscreen = v);
-            Toggle(menu.Items, "Ẩn khỏi ảnh chụp / quay màn hình", () => cfg.HideInCapture, v => cfg.HideInCapture = v);
-            Toggle(menu.Items, "Tự tắt mèo khi mở game", () => cfg.GameAlert, v => cfg.GameAlert = v);
-            Toggle(menu.Items, "Khởi động cùng Windows", AutoStart, SetAutoStart);
+            Toggle(menu.Items, "Đu theo khi kéo chuột|Hang on while dragging", () => cfg.HoldOnDrag, v => cfg.HoldOnDrag = v);
+            Toggle(menu.Items, "Ẩn khi trỏ vào chữ|Hide over text", () => cfg.HideOverText, v => cfg.HideOverText = v);
+            Toggle(menu.Items, "Ẩn khi có app toàn màn hình|Hide when an app is full screen", () => cfg.HideFullscreen, v => cfg.HideFullscreen = v);
+            Toggle(menu.Items, "Ẩn khỏi ảnh chụp / quay màn hình|Hide from screenshots and recordings", () => cfg.HideInCapture, v => cfg.HideInCapture = v);
+            Toggle(menu.Items, "Tự tắt mèo khi mở game|Exit when a game starts", () => cfg.GameAlert, v => cfg.GameAlert = v);
+            Toggle(menu.Items, "Khởi động cùng Windows|Start with Windows", AutoStart, SetAutoStart);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Thoát", null, delegate { Application.Exit(); });
+            ToolStripItemCollection lang = Sub("Ngôn ngữ (Language)|Language (Ngôn ngữ)");
+            Choice(lang, "Tiếng Việt", () => !Lang.English, () => Lang.English = false);
+            Choice(lang, "English", () => Lang.English, () => Lang.English = true);
+            Item("Thoát|Exit").Click += delegate { Application.Exit(); };
+            Relabel(menu.Items);
 
             icon.ContextMenuStrip = menu;
             icon.Text = "Meo Cursor";
@@ -107,11 +114,23 @@ namespace MeoCursor
             gameTimer.Start();
         }
 
-        ToolStripItemCollection Sub(string text) { ToolStripMenuItem m = new ToolStripMenuItem(text); menu.Items.Add(m); return m.DropDownItems; }
+        /// Tag keeps the text in both languages, Relabel shows the current one.
+        ToolStripMenuItem Item(string text) { ToolStripMenuItem m = new ToolStripMenuItem { Tag = text }; menu.Items.Add(m); return m; }
+        ToolStripItemCollection Sub(string text) { return Item(text).DropDownItems; }
+        static void Relabel(ToolStripItemCollection items)
+        {
+            foreach (ToolStripItem i in items)
+            {
+                ToolStripMenuItem m = i as ToolStripMenuItem;
+                if (m == null) continue;
+                m.Text = Lang.Say((string)m.Tag);
+                Relabel(m.DropDownItems);
+            }
+        }
 
         void Choice(ToolStripItemCollection into, string text, Func<bool> on, Action pick)
         {
-            ToolStripMenuItem m = new ToolStripMenuItem(text);
+            ToolStripMenuItem m = new ToolStripMenuItem { Tag = text };
             m.Click += delegate { pick(); Changed(); };
             menu.Opening += delegate { m.Checked = on(); };
             into.Add(m);
@@ -144,7 +163,7 @@ namespace MeoCursor
             popup.Show();
         }
 
-        void Changed() { cfg.Save(); overlay.Refresh(); UpdateIcon(); }
+        void Changed() { cfg.Save(); Relabel(menu.Items); overlay.Refresh(); UpdateIcon(); }
 
         void UpdateIcon()
         {

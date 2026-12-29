@@ -19,7 +19,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 .\bin\MeoCursor.exe
 ```
 
-Turn it on or off with `Ctrl+Alt+K`. All options are in the cat icon next to the clock (right-click).
+Turn it on or off with `Ctrl+Alt+K`. All options are in the cat icon next to the clock (right-click), in English or Vietnamese (`Language`).
 
 If the app gets killed and the pointer is still a paw print, open the app again and exit it, or run `MeoCursor.exe --restore`.
 
@@ -57,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 .\bin\MeoCursor.exe
 ```
 
-Bật/tắt: `Ctrl+Alt+K`. Mọi tuỳ chọn nằm ở icon mèo cạnh đồng hồ (chuột phải).
+Bật/tắt: `Ctrl+Alt+K`. Mọi tuỳ chọn nằm ở icon mèo cạnh đồng hồ (chuột phải), có tiếng Việt và tiếng Anh (mục `Ngôn ngữ`).
 
 Nếu app bị kill đột ngột và con trỏ vẫn là dấu chân: mở lại app rồi Thoát, hoặc chạy `MeoCursor.exe --restore`.
 

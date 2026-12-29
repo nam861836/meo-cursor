@@ -94,7 +94,7 @@ namespace MeoCursor
                 Game g;
                 if (!known.TryGetValue(key, out g))
                     using (RegistryKey app = k.OpenSubKey(@"Apps\" + id))
-                        known[key] = g = new Game { Title = (app == null ? null : app.GetValue("Name") as string) ?? "Game trên Steam" };
+                        known[key] = g = new Game { Title = (app == null ? null : app.GetValue("Name") as string) ?? "Steam game" };
                 running.Add(g);
             }
         }

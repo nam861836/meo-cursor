@@ -16,12 +16,12 @@ namespace MeoCursor
         }
         public static readonly Skin[] All =
         {
-            //                fur       far leg   muzzle    points    stripe    eye       line
-            Make("Mun (đen)",       0x2B2A33, 0x1D1C24, 0x3D3B48, 0x2B2A33, 0x1D1C24, 0xFFC83D, 0x0E0D12, false, false),
-            Make("Cam (mướp cam)",  0xF4A24C, 0xD9832F, 0xFFE9CF, 0xF4A24C, 0xD0752A, 0x8CCB5E, 0x5A2E12, true, false),
-            Make("Xám (mướp xám)",  0x9AA3B2, 0x7C8595, 0xE9ECF1, 0x9AA3B2, 0x69717F, 0xF2C14E, 0x2E333D, true, false),
-            Make("Xiêm",            0xF3E6D3, 0xCDB79C, 0xE0C9AC, 0x6B4A3A, 0xF3E6D3, 0x63B4EE, 0x35231B, false, false),
-            Make("Tam thể",         0xFFFAF2, 0xE3D8CA, 0xFFFFFF, 0xFFFAF2, 0xF0953F, 0x7CC46A, 0x3B2A22, false, true),
+            //                                    fur       far leg   muzzle    points    stripe    eye       line
+            Make("Mun (đen)|Black",              0x2B2A33, 0x1D1C24, 0x3D3B48, 0x2B2A33, 0x1D1C24, 0xFFC83D, 0x0E0D12, false, false),
+            Make("Cam (mướp cam)|Orange tabby",  0xF4A24C, 0xD9832F, 0xFFE9CF, 0xF4A24C, 0xD0752A, 0x8CCB5E, 0x5A2E12, true, false),
+            Make("Xám (mướp xám)|Grey tabby",    0x9AA3B2, 0x7C8595, 0xE9ECF1, 0x9AA3B2, 0x69717F, 0xF2C14E, 0x2E333D, true, false),
+            Make("Xiêm|Siamese",                 0xF3E6D3, 0xCDB79C, 0xE0C9AC, 0x6B4A3A, 0xF3E6D3, 0x63B4EE, 0x35231B, false, false),
+            Make("Tam thể|Calico",               0xFFFAF2, 0xE3D8CA, 0xFFFFFF, 0xFFFAF2, 0xF0953F, 0x7CC46A, 0x3B2A22, false, true),
         };
     }
 

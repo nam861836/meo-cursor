@@ -28,7 +28,8 @@ namespace MeoCursor
                 s.HideFullscreen = Bool(d, "hideFullscreen", s.HideFullscreen); s.HideOverText = Bool(d, "hideOverText", s.HideOverText);
                 s.HideInCapture = Bool(d, "hideInCapture", s.HideInCapture); s.AsPointer = Bool(d, "asPointer", s.AsPointer); s.Style = (int)Num(d, "style", s.Style, 0, 2);
                 s.GameAlert = Bool(d, "gameAlert", s.GameAlert);
-                string games;
+                string games, lang;
+                if (d.TryGetValue("language", out lang)) Lang.English = lang != "vi";
                 if (d.TryGetValue("ignoredGames", out games)) s.IgnoredGames.AddRange(games.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries));
                 s.Skin = (int)Num(d, "skin", s.Skin, 0, MeoCursor.Skin.All.Length - 1);
                 s.Size = Num(d, "size", s.Size, .4f, 4); s.Follow = Num(d, "follow", s.Follow, 4, 80);
@@ -47,7 +48,7 @@ namespace MeoCursor
                 System.IO.File.WriteAllLines(File, new[]
                 {
                     "enabled=" + Enabled, "hold=" + HoldOnDrag, "hideFullscreen=" + HideFullscreen, "hideOverText=" + HideOverText, "hideInCapture=" + HideInCapture,
-                    "skin=" + Skin, "size=" + Size.ToString(CultureInfo.InvariantCulture), "follow=" + Follow.ToString(CultureInfo.InvariantCulture), "pointer=" + (int)Marker, "asPointer=" + AsPointer, "gameAlert=" + GameAlert, "ignoredGames=" + string.Join("|", IgnoredGames), "style=" + Style
+                    "skin=" + Skin, "size=" + Size.ToString(CultureInfo.InvariantCulture), "follow=" + Follow.ToString(CultureInfo.InvariantCulture), "pointer=" + (int)Marker, "asPointer=" + AsPointer, "gameAlert=" + GameAlert, "ignoredGames=" + string.Join("|", IgnoredGames), "style=" + Style, "language=" + (Lang.English ? "en" : "vi")
                 });
             }
             catch (IOException) { }
