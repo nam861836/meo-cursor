@@ -117,7 +117,7 @@ namespace MeoCursor
             if (cat.BusyW > .02f) Ring(g, cat);
             if (cat.Dust < 1) Puffs(g, cat);
             if (cat.Hit < 1) Burst(g, cat);
-            if (cat.PetW > .03f) Hearts(g, cat, f);
+            if (cat.PetW > .03f || cat.RubW > .03f) Hearts(g, cat, f);
             if (cat.YarnW > .03f) Yarn(g, cat);
             if (Math.Abs(cat.PanV) >= .05f) Wake(g, cat);
         }
@@ -191,7 +191,7 @@ namespace MeoCursor
         /// Stars and Zs only, on top of the 3D cat.
         public void DrawEffects(Graphics g, Cat cat, float ox, float oy)
         {
-            if (cat.DizzyW <= .25f && cat.SleepW <= .3f && cat.BusyW <= .02f && cat.Dust >= 1 && cat.Hit >= 1 && cat.PetW <= .03f && cat.YarnW <= .03f && Math.Abs(cat.PanV) < .05f) return;
+            if (cat.DizzyW <= .25f && cat.SleepW <= .3f && cat.BusyW <= .02f && cat.Dust >= 1 && cat.Hit >= 1 && cat.PetW <= .03f && cat.RubW <= .03f && cat.YarnW <= .03f && Math.Abs(cat.PanV) < .05f) return;
             g.ResetTransform();
             g.TranslateTransform(ox, oy);
             g.ScaleTransform(cat.Scale, cat.Scale);
@@ -450,7 +450,7 @@ namespace MeoCursor
             {
                 float t = cat.Time * .75f + i / 3f;
                 t -= (float)Math.Floor(t);
-                int alpha = (int)(255 * Math.Min(1, 1.6 * Math.Sin(t * Math.PI)) * cat.PetW);
+                int alpha = (int)(255 * Math.Min(1, 1.6 * Math.Sin(t * Math.PI)) * Math.Max(cat.PetW, cat.RubW));
                 float r = 2.6f + t * 1.6f, x = 6 * f + (i - 1) * 13 + (float)Math.Sin(t * 5 + i * 2) * 2.5f, y = -54 - t * 22;
                 heart.Reset();
                 heart.AddBezier(x, y + r, x - r * 2.1f, y - r * .3f, x - r * 1.1f, y - r * 1.7f, x, y - r * .5f);

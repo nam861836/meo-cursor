@@ -13,7 +13,7 @@ namespace MeoCursor
         {
             const int cols = 8;
             const float S = 1.5f;
-            string[] rows = { "sit", "walk", "run", "turn", "swat", "roll", "hold", "dizzy", "sleep", "walk", "sit", "swat", "sleep", "right", "both", "swat <", "right <", "both <", "notch", "Link", "Text", "Wait", "Busy", "Wide", "Tall", "No", "tap link", "land", "land run", "ears", "Lick", "Lick <", "Scratch", "Scratch <", "Stretch", "Look", "Look <", "Tail", "Knead", "Yarn", "Yarn <", "pet", "pet <", "wake", "Yawn", "Drowse", "pan down", "pan up", "pan up <", "rise", "rise more", "rise run" };
+            string[] rows = { "sit", "walk", "run", "turn", "swat", "roll", "hold", "dizzy", "sleep", "walk", "sit", "swat", "sleep", "right", "both", "swat <", "right <", "both <", "notch", "Link", "Text", "Wait", "Busy", "Wide", "Tall", "No", "tap link", "land", "land run", "ears", "Lick", "Lick <", "Scratch", "Scratch <", "Stretch", "Look", "Look <", "Tail", "Knead", "Yarn", "Yarn <", "pet", "pet <", "wake", "Yawn", "Drowse", "pan down", "pan up", "pan up <", "rise", "rise more", "rise run", "Rub", "Rub <" };
             int cw = (int)(Overlay.CanvasW * S), ch = (int)(Overlay.CanvasH * S);
             using (Bitmap bmp = new Bitmap(cw * cols, ch * rows.Length, PixelFormat.Format32bppPArgb))
             using (Graphics g = Graphics.FromImage(bmp))
