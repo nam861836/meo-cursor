@@ -53,7 +53,8 @@ namespace MeoCursor
         bool wasPan;
 
         // --- idle tricks ---
-        static readonly float[] ActTime = { 0, 3.6f, 2.3f, 2.4f, 3.8f, 3.4f, 3, 4.9f, 4.3f, 4, 5.2f };
+        static readonly float[] ActTime = { 0, 3.3f, 2, 2.2f, 3.4f, 3.4f, 2.7f, 4.6f, 3.75f, 4, 5.2f },
+            WindDown = { 0, 1.1f, 1.2f, 1.5f, .9f, 1.3f, 1.1f, 1.3f, 1.5f, 0, 0 }; // after the trick itself: how it gets back to just sitting
         readonly Act[] bag = { Act.Lick, Act.Scratch, Act.Stretch, Act.Look, Act.Tail, Act.Knead, Act.Yarn, Act.Rub };
         int drawn = 8;
         Act act, bedtime;
@@ -67,7 +68,12 @@ namespace MeoCursor
         /// 1 = face and eyes straight at the person in front of the screen instead of the pointer.
         public float Stare;
         public float HeadYaw { get { return headYaw + shakeYaw + 16 * rubSide; } }
-        public static float Length(Act a) { return ActTime[(int)a]; }
+        public static float Length(Act a) { return ActTime[(int)a] + WindDown[(int)a]; }
+        /// Seconds since the trick itself was over; negative while it is still at it.
+        float After { get { return act == Act.None || act >= Act.Yawn ? -1 : actT - ActTime[(int)act]; } }
+        bool Chasing { get { return act == Act.Tail && After < 0; } }
+        static float Bump(float a, float b, float t) { t = Clamp((t - a) / (b - a), 0, 1); return .5f - .5f * (float)Math.Cos(t * 2 * Math.PI); } // 0, up to 1, back to 0
+        static float Shut(float at, float t) { return Smooth(at, at + .07f, t) * (1 - Smooth(at + .14f, at + .21f, t)); } // one blink
         public void Play(Act a, float speed = 1) { act = a; actT = 0; pace = speed; }
         /// A trick is never played at quite the same speed: from lazy to brisk, slower and faster equally likely.
         float Pace(float slowest, float fastest) { return slowest * (float)Math.Pow(fastest / slowest, rnd.NextDouble()); }
@@ -85,16 +91,16 @@ namespace MeoCursor
         public float Across { get { return (float)Math.Cos(Spin * Math.PI / 180) * (1 - OrbitW) + Sin(orbit * Math.PI / 180) * OrbitW; } }
         void Orbit(float dt)
         {
-            bool on = act == Act.Tail;
+            bool on = Chasing;
             if (on)
             {
                 // speeds up, runs evenly, and slows down exactly at its usual place
                 const float ramp = .5f;
-                float t = Clamp(actT, 0, Length(Act.Tail)), left = Length(Act.Tail) - t, v = 1 / (Length(Act.Tail) - ramp);
+                float all = ActTime[(int)Act.Tail], t = Clamp(actT, 0, all), left = all - t, v = 1 / (all - ramp);
                 orbit = 1080 * (t < ramp ? t * t / (2 * ramp) * v : left < ramp ? 1 - left * left / (2 * ramp) * v : (t - ramp / 2) * v) % 360;
             }
             else { orbit += ((orbit > 180 ? 360 : 0) - orbit) * Ease(11, dt); if (orbit > 359.9f) orbit = 0; } // interrupted: the short way back
-            OrbitW += ((on ? 1 : 0) - OrbitW) * Ease(on ? 7 * pace : 10, dt);
+            OrbitW += ((on ? 1 : 0) - OrbitW) * Ease(on ? 7 * pace : act == Act.Tail ? 5 : 10, dt);
         }
 
         // --- rubbing its cheeks on the pointer ---
@@ -105,7 +111,7 @@ namespace MeoCursor
         void Rub(float dt)
         {
             bool on = act == Act.Rub && actT > RubStart - .25f && actT < RubEnd;
-            RubW += ((on ? 1 : 0) - RubW) * Ease(8 * pace, dt);
+            RubW += ((on ? 1 : 0) - RubW) * Ease((on ? 8 : 5) * pace, dt);
             float to = on ? ((int)Math.Max(0, (actT - RubStart) / RubTime) & 1) == 0 ? 1 : -1 : 0;
             rubSide += (to - rubSide) * Ease(9 * pace, dt);
         }
@@ -173,7 +179,7 @@ namespace MeoCursor
             float turning = Round ? Clamp(trackV * .022f, -8, 8) + rubSide * 4 : 0, gallop = Sin(phase * 2 * Math.PI) * MoveW * runW;
             float to = turning + Sin(phase * 2 * Math.PI) * 1.5f * MoveW * (1 - runW);
             float back = Mood == Mood.Sit || Mood == Mood.Swat ? 4 : Mood == Mood.Sleep || Mood == Mood.Roll ? 3 : Mood == Mood.Move ? 1 : 0;
-            if (act == Act.Stretch && Mood == Mood.Sit) back = -5;
+            if (act == Act.Stretch && Mood == Mood.Sit) back = After < 0 ? -5 : After < .62f ? 13 : 4;
             back += gallop * 8 + Sin(phase * 4 * Math.PI) * 1.2f * MoveW * (1 - runW) - squash * 5;
             for (int i = 0; i < 4; i++)
             {
@@ -321,6 +327,56 @@ namespace MeoCursor
             Out[P.TailA] += (head - body * .4f) * 2.2f; Out[P.TailC] += (head - body) * .7f;
         }
 
+        // --- winding down: no trick ends in a jump back to sitting ---
+        static readonly float[] Arched = { -7,-21,11.5f, 5,-22,10,  14,-25,8,   10,-3,    6,-3,   -5,-3,   -9,-3,   222, 8,   1, .25f, 0,  0,-14 };
+        float unroll = 9; // seconds since it came out of a roll
+        float[] Ending(float t)
+        {
+            if (act == Act.Stretch) return t < .62f ? Arched : Sit;  // up from the bow into a round back, then down
+            if (act == Act.Knead) return t < .2f ? Low : Sit;
+            if (act == Act.Rub) return t < .15f ? Lean : Sit;
+            return Sit;
+        }
+        void EndTricks(float dt)
+        {
+            float t = After, was = t - dt * pace;
+            unroll += dt;
+            if (t < 0) return;
+            if (act == Act.Scratch && was < .4f && t >= .4f) shakeT = 0;                                      // shakes its fur back in place
+            float seat = act == Act.Stretch ? .95f : act == Act.Rub || act == Act.Knead ? .5f : act == Act.Tail ? .3f : 9;
+            if (was < seat && t >= seat) squashV += 5;                                                         // sits down, softly
+        }
+        void ComposeEnding()
+        {
+            if (unroll < .7f && Mood == Mood.Sit) { Out[P.Eye] *= 1 - Shut(.22f, unroll); Out[P.Ear] += Bump(.1f, .5f, unroll) * .4f; Out[P.HdA] += Bump(.1f, .6f, unroll) * 5; }
+            float t = After, w;
+            if (t < 0) return;
+            switch (act)
+            {
+                case Act.Lick: // licks its lips, blinks
+                    Out[P.HdA] -= Bump(.15f, .8f, t) * 7; Out[P.HdY] -= Bump(.15f, .8f, t) * 1.5f;
+                    Out[P.Eye] *= 1 - Shut(.75f, t); break;
+                case Act.Stretch: // round back with the eyes still shut, then wriggles into its seat
+                    w = Smooth(.05f, .35f, t) * (1 - Smooth(.55f, .85f, t));
+                    Out[P.HdA] += w * 6; Out[P.HipX] += Sin(t * 24) * 1.1f * Bump(.8f, 1.4f, t); break;
+                case Act.Look: // cocks its head and lets it go
+                    Out[P.Ear] += Bump(.1f, .5f, t) * .3f; Out[P.HdY] += Bump(.1f, .7f, t) * 1.5f; Out[P.Eye] *= 1 - Shut(.45f, t); break;
+                case Act.Tail: // a little giddy
+                    w = 1 - Smooth(.4f, 1.25f, t); w *= Smooth(0, .25f, t);
+                    Out[P.HdX] += Sin(t * 10) * 4 * w; Out[P.ChX] += Sin(t * 10) * 1.8f * w; Out[P.HdA] += Sin(t * 10 - .5) * 8 * w;
+                    Out[P.Eye] *= (1 - Shut(.35f, t)) * (1 - Shut(.7f, t)); break;
+                case Act.Knead: // brings its paws back in, one after the other
+                    Out[P.F1Y] -= Bump(.15f, .45f, t) * 5; Out[P.F2Y] -= Bump(.4f, .7f, t) * 5;
+                    Out[P.HipX] += Sin(t * 24) * 1.1f * Bump(.5f, 1, t); break;
+                case Act.Yarn: // cranes its neck after the ball, then lets it be
+                    w = Smooth(0, .25f, t) * (1 - Smooth(.55f, .95f, t));
+                    Out[P.HdY] -= w * 4; Out[P.HdX] += w * 4; Out[P.ChY] -= w * 2; Out[P.ChX] += w * 2;
+                    Out[P.HdY] += Bump(.7f, 1.3f, t) * 2.5f; Out[P.HdA] += Bump(.7f, 1.3f, t) * 6; Out[P.Eye] *= 1 - Shut(.8f, t); break;
+                case Act.Rub: // looks up at you with a slow blink
+                    Out[P.HipX] += Sin(t * 24) * 1.1f * Bump(.4f, .85f, t); break;
+            }
+        }
+
         void Tricks(float dt, bool free)
         {
             if (!free) { act = Act.None; nextAct = idle + NextGap(); }
@@ -346,18 +402,18 @@ namespace MeoCursor
                 }
                 float speed = Pace(.7f, 1.4f);
                 if (idle + Length(bag[drawn]) / speed < SleepAfter - Bedtime) Play(bag[drawn++], speed);
-                nextAct = idle + NextGap(); // from start to start
+                nextAct = idle + Math.Max(NextGap(), act == Act.None ? 0 : Length(act) / pace + 1.5f); // from start to start, never without a pause
             }
 
-            bool lick = act == Act.Lick && actT < 3.3f, wash = lick && actT > 1.9f, scratch = act == Act.Scratch && actT < 2;
+            bool lick = act == Act.Lick && actT < 3.3f, wash = lick && actT > 1.9f, scratch = act == Act.Scratch && After < 0, over = After >= 0;
             float stroke = Sin(actT * 2 * Math.PI * 2.1), lap = (actT - 1.9f) / .7f;
-            PawUp += ((lick ? 1 : 0) - PawUp) * Ease(11, dt);
+            PawUp += ((lick ? 1 : 0) - PawUp) * Ease(over ? 5.5f : 11, dt);
             PawU += ((wash ? .55f : .4f) - PawU) * Ease(14, dt);
             PawV += ((wash ? .55f * (float)Math.Cos(lap * 2 * Math.PI) : .72f + .1f * stroke) - PawV) * Ease(18, dt);
-            Tongue += ((lick && !wash && actT > .25f ? .55f + .45f * stroke : 0) - Tongue) * Ease(22, dt);
-            HindUp += ((scratch ? 1 : 0) - HindUp) * Ease(12, dt);
+            Tongue += ((lick && !wash && actT > .25f ? .55f + .45f * stroke : act == Act.Lick && over ? Bump(.3f, .75f, After) : 0) - Tongue) * Ease(22, dt);
+            HindUp += ((scratch ? 1 : 0) - HindUp) * Ease(over ? 6 : 12, dt);
             HindV = .1f + .26f * Sin(actT * 2 * Math.PI * 7);
-            HeadTilt += ((scratch ? 17 : wash ? 9 : 13 * PetW * Sin(Time * 5) + 15 * rubSide) - HeadTilt) * Ease(10, dt);
+            HeadTilt += ((scratch ? 17 : wash ? 9 : 13 * PetW * Sin(Time * 5) + 15 * rubSide + (act == Act.Look ? 10 * Bump(.05f, .8f, After) : 0)) - HeadTilt) * Ease(over ? 7 : 10, dt);
             float mouth = 0, lid = idle >= SleepAfter && BusyW < .5f ? lids : 0, nodOff = 0; // asleep: keep the eyes as they were, the pose closes them
             if (act == Act.Yawn)
             {
@@ -373,7 +429,8 @@ namespace MeoCursor
                 nodOff = Smooth(1.3f, 2.3f, actT) * (1 - start) + Smooth(3.4f, 5, actT);
             }
             else if (act == Act.Look) lid = Smooth(2.1f, 2.35f, actT) * (1 - Smooth(2.5f, 2.8f, actT)); // a slow blink at you
-            Stare += ((act == Act.Look && actT > 1.1f && actT < 3.5f ? 1 : 0) - Stare) * Ease(9, dt);
+            else if (act == Act.Rub && over) lid = Smooth(.7f, .85f, After) * (1 - Smooth(1, 1.2f, After));
+            Stare += ((act == Act.Look && actT > 1.1f && over == false || act == Act.Rub && After > .35f && After < 1.25f ? 1 : 0) - Stare) * Ease(over ? 6 : 9, dt);
             Mouth += (mouth - Mouth) * Ease(20, dt);
             lids += (lid - lids) * Ease(20, dt);
             dip += (nodOff - dip) * Ease(16, dt);
@@ -385,8 +442,8 @@ namespace MeoCursor
         {
             float nod = Sin(actT * 2 * Math.PI * 2.1);
             Out[P.HdA] += Tongue * 7 + HindUp * 6; Out[P.HdY] += PawUp * 2 + HindUp * 4; Out[P.HdX] += HindUp * 2;
-            Out[P.Eye] *= (1 - PawUp) * (1 - HindUp); // eyes closed: half open looks grumpy
-            if (act == Act.Stretch) Out[P.Eye] *= 1 - Smooth(.1f, .4f, actT);
+            Out[P.Eye] *= (1 - Smooth(.2f, .5f, PawUp)) * (1 - Smooth(.2f, .5f, HindUp)); // eyes closed: half open looks grumpy
+            if (act == Act.Stretch) Out[P.Eye] *= 1 - Smooth(.1f, .3f, actT) * (1 - Smooth(.7f, .85f, After));
             Out[P.ChX] += HindUp * Sin(actT * 2 * Math.PI * 7) * .5f;
             Out[P.Eye] *= 1 - lids;
             Out[P.HdA] += dip * 13 - Mouth * 13; Out[P.HdY] += dip * 5 - Mouth * 2; Out[P.HdX] += dip * 2.5f - Mouth;
@@ -403,6 +460,7 @@ namespace MeoCursor
         public float Spin, BusyW, HeadShake; // Spin: degrees of tail chasing
         float hover, spinV;
         public readonly float[] Pose = (float[])Sit.Clone();
+        readonly float[] poseV = new float[P.Count];
         readonly float[] want = new float[P.Count];
 
         public float Scale = 1, FollowSpeed = 22, SleepAfter = 60;
@@ -485,7 +543,7 @@ namespace MeoCursor
                 ballT = .3f; rolling = true;
             }
             if (Pan && !wasPan) { panY = pressY; swat[0] = swat[1] = 1; } // the click turned out to start scrolling: curl up instead of tapping
-            if (wasPan && !Pan) rolling = Math.Abs(rollV) > 200; // finish the turn, or just get up
+            if (wasPan && !Pan) { rolling = Math.Abs(rollV) > 200; if (!rolling) unroll = 0; } // finish the turn, or just get up
             wasPan = Pan;
             float off = cy - panY, beyond = Math.Abs(off) - PanDead;
             panTo = Pan && beyond > 0 ? Math.Sign(off) * Math.Min(1, .25f + beyond / (PanDead * 16)) : 0;
@@ -518,8 +576,8 @@ namespace MeoCursor
             // --- follow the pointer, staying behind it ---
             bool petted = petT > 0 && dizzy <= 0 && !Rising && !holding && !rolling && !Dropping;
             begging = petted ? 3 : begging - dt;
-            PetW += ((petted ? 1 : 0) - PetW) * Ease(9, dt);
-            Follow(dx, dy, !floored && !holding && !rolling && !petted && !Swatting && act != Act.Tail, dt);
+            PetW += ((petted ? 1 : 0) - PetW) * Ease(petted ? 9 : 5, dt);
+            Follow(dx, dy, !floored && !holding && !rolling && !petted && !Swatting && !Chasing, dt);
             Spring(ref Facing, ref faceV, dir, 24, dt);
 
             float oldX = X, toX = cx + leadX * Scale, toY = cy + (12 + leadY * Flat) * Scale;
@@ -554,11 +612,12 @@ namespace MeoCursor
             float ux = vx / Scale, uy = vy / Scale, speed = (float)Math.Sqrt(ux * ux + uy * uy);
             bool still = holding || Dropping || dizzy > 0 || Rising || rolling;
             Wobble(ux, uy, speed, still, pressed != 0, dt);
+            EndTricks(dt);
             Tricks(dt, !still && !active && (!Swatting || act == Act.Yarn) && speed < 12 && idle < SleepAfter && BusyW < .1f && (Cue == Cue.None || Cue == Cue.Link || Cue == Cue.Text));
             Orbit(dt);
             Yarn(dt);
             Rub(dt);
-            bool chase = (Cue == Cue.Wait || act == Act.Tail) && !still && !Swatting && speed < 60;
+            bool chase = (Cue == Cue.Wait || Chasing) && !still && !Swatting && speed < 60;
             MoveW += ((still || petted ? 0 : chase ? 1 : Smooth(12, 70, speed)) - MoveW) * Ease(16, dt);
             runW += (Math.Max(Smooth(420, 900, speed), .85f * OrbitW) - runW) * Ease(10, dt);
             float along = chase || speed < 1 ? 1 : Clamp((ux * TrackX + uy * TrackY) / speed * 3, -1, 1); // stepping back: the legs go backwards too
@@ -584,12 +643,14 @@ namespace MeoCursor
 
             float[] a = Mood == Mood.Dizzy ? Dizzy : Mood == Mood.Hold ? Hold : Mood == Mood.Roll ? (Pan && panTo == 0 && Math.Abs(roll) < 40 ? Curl : Ball) : Mood == Mood.Drop ? Drop : Mood == Mood.Move ? Walk
                 : Mood == Mood.Swat ? (swat[0] < 1 && swat[1] < 1 ? Pounce : Swat) : Mood == Mood.Sleep ? Sleep
-                : act == Act.Stretch ? Stretch : act == Act.Rub ? (actT < RubEnd ? Lean : Sit) : act == Act.Yarn ? (actT < .85f ? Low : Sit) : act == Act.Lick || act == Act.Scratch || act == Act.Look || act == Act.Yawn || act == Act.Drowse ? Sit
+                : After >= 0 ? Ending(After) : unroll < .16f ? Low : act == Act.Stretch ? Stretch : act == Act.Rub ? Lean : act == Act.Yarn ? (actT < .85f ? Low : Sit) : act == Act.Lick || act == Act.Scratch || act == Act.Look || act == Act.Yawn || act == Act.Drowse ? Sit
                 : Cue == Cue.Text || act == Act.Knead ? Low : Cue == Cue.Wide ? Stretch : Cue == Cue.Tall ? Tall : Sit;
             for (int i = 0; i < P.Count; i++) want[i] = a == Walk ? Walk[i] + (Run[i] - Walk[i]) * runW : a[i];
             if (Mood == Mood.Rise) RisePose();
-            float ease = Ease(Mood == Mood.Rise ? 30 : Mood == Mood.Sleep ? 4 : Mood == Mood.Swat || Mood == Mood.Roll ? 26 : act == Act.Stretch ? 6 * pace : 15, dt);
-            for (int i = 0; i < P.Count; i++) Pose[i] += (want[i] - Pose[i]) * ease;
+            // A spring keeps the speed the body already has, so a new pose starts gently instead of with a jerk. Quick where it answers the mouse, slow when settling down.
+            float haste = Mood == Mood.Rise ? 50 : Mood == Mood.Sleep ? 7 : Mood == Mood.Swat || Mood == Mood.Roll ? 42 : Mood != Mood.Sit ? 26
+                : After >= 0 ? 11 * pace : act == Act.Stretch ? 10 * pace : unroll < .7f ? 16 : 18;
+            for (int i = 0; i < P.Count; i++) Spring(ref Pose[i], ref poseV[i], want[i], haste, dt);
             SleepW += ((Mood == Mood.Sleep ? 1 : 0) - SleepW) * Ease(Mood == Mood.Sleep ? 3 : 10, dt);
 
             bool resting = Mood == Mood.Sit && act == Act.None;
@@ -608,7 +669,7 @@ namespace MeoCursor
                 double before = Math.Floor(roll / 360);
                 roll += rollV * dt;
                 rollV -= (rollV - Math.Sign(rollV) * RollSpeed) * Ease(3, dt);
-                if (ballT <= 0 && Math.Floor(roll / 360) != before) { rolling = false; roll = 0; }
+                if (ballT <= 0 && Math.Floor(roll / 360) != before) { rolling = false; roll = 0; unroll = 0; squashV += 9; }
             }
             else { roll = (float)Math.IEEERemainder(roll, 360); roll -= roll * Ease(14, dt); rollV = 0; }
 
@@ -711,6 +772,7 @@ namespace MeoCursor
             ComposeTricks();
             ComposeRise();
             ComposeRub();
+            ComposeEnding();
             Array.Copy(Out, P.F1X, Rest, 0, 4);
             Tapping[0] = Tapping[1] = 0;
             if (HoldW < .5f) { Tap(0, P.F1X, lx, ly); Tap(1, P.F2X, lx, ly); }
@@ -723,7 +785,7 @@ namespace MeoCursor
             {
                 // purring: leans into the hand, tail straight up and quivering
                 Out[P.HdA] += (Sin(Time * 5 + 1) * 5 - 7) * PetW; Out[P.HdX] += Sin(Time * 5) * 1.6f * PetW; Out[P.HdY] += Sin(Time * 10) * .8f * PetW;
-                Out[P.ChY] += Sin(Time * 75) * .3f * PetW; Out[P.Eye] *= 1 - PetW;
+                Out[P.ChY] += Sin(Time * 75) * .3f * PetW; Out[P.Eye] *= 1 - Smooth(.2f, .5f, PetW);
                 Out[P.TailA] += (236 + Sin(Time * 26) * 2.5f - Out[P.TailA]) * PetW; Out[P.TailC] += (5 - Out[P.TailC]) * PetW;
             }
             // running after it, the tail just trails behind
